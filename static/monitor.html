@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CreditLens — Drift Monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --peacock:#0A6C74; --peacock-deep:#064E54; --ivory:#FAF7F2; --ivory-mid:#F0EBE3;
+  --turmeric:#D4A017; --kumkum:#C53030; --green:#2F7D4F; --charcoal:#0F0F0F;
+  --text-dark:#1A1715; --text-dark-mid:#4A4540; --border-light:#E0DBD3;
+  --font-display:'DM Serif Display',serif; --font-body:'Inter',sans-serif;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:var(--font-body);color:var(--text-dark);background:var(--ivory);line-height:1.6;}
+a{color:inherit;text-decoration:none;}
+.wrap{max-width:1000px;margin:0 auto;padding:0 clamp(1.25rem,5vw,2.5rem);}
+.nav{position:sticky;top:0;z-index:100;background:rgba(15,15,15,0.92);backdrop-filter:blur(12px);padding:1rem 0;}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;}
+.nav-logo{font-family:var(--font-display);font-size:1.25rem;color:#fff;display:flex;align-items:center;gap:0.5rem;}
+.nav-logo-mark{width:28px;height:28px;background:var(--turmeric);border-radius:7px;display:flex;align-items:center;justify-content:center;color:var(--charcoal);font-size:0.8rem;font-weight:700;font-family:var(--font-body);}
+.nav-back{color:rgba(255,255,255,0.7);font-size:0.85rem;font-weight:600;}
+.nav-back:hover{color:#fff;}
+.hero{background:var(--charcoal);color:#E8E4DD;padding:clamp(2.5rem,6vw,4rem) 0;}
+.hero h1{font-family:var(--font-display);font-weight:400;font-size:clamp(2rem,5vw,3.2rem);color:#fff;margin-bottom:0.75rem;}
+.hero p{color:rgba(255,255,255,0.65);max-width:600px;}
+.section{padding:clamp(2rem,5vw,3.5rem) 0;}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:2.5rem;}
+.card{border:1px solid var(--border-light);border-radius:14px;padding:1.5rem;background:#fff;}
+.card.stable{border-color:#CDE8D5;background:#EDF7F0;}
+.card.alert{border-color:#F0C9C9;background:#FBEAEA;}
+.card .c-label{font-size:0.72rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-dark-mid);}
+.card .c-val{font-family:var(--font-display);font-size:2.4rem;line-height:1.1;margin:0.3rem 0;}
+.card .c-sub{font-size:0.85rem;color:var(--text-dark-mid);}
+.section-label{font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--peacock);margin-bottom:1rem;}
+.row{display:grid;grid-template-columns:1fr 90px 110px;align-items:center;gap:1rem;padding:0.7rem 1rem;border:1px solid var(--border-light);border-radius:10px;margin-bottom:0.5rem;background:#fff;position:relative;overflow:hidden;}
+.row::before{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--bar,0%);opacity:0.12;z-index:0;}
+.row.significant::before{background:var(--kumkum);}
+.row.moderate::before{background:var(--turmeric);}
+.row.stable::before{background:var(--green);}
+.row>*{position:relative;z-index:1;}
+.row .r-name{font-weight:600;font-size:0.9rem;}
+.row .r-psi{font-weight:700;font-variant-numeric:tabular-nums;text-align:right;}
+.badge{font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;padding:0.2rem 0.6rem;border-radius:50px;text-align:center;}
+.badge.significant{background:var(--kumkum);color:#fff;}
+.badge.moderate{background:var(--turmeric);color:var(--charcoal);}
+.badge.stable{background:#D7EADD;color:var(--green);}
+.note{padding:1.25rem 1.5rem;border-radius:12px;background:var(--ivory-mid);font-size:0.9rem;color:var(--text-dark-mid);margin-top:1.5rem;}
+.empty{padding:2rem;border:1px dashed var(--border-light);border-radius:12px;text-align:center;color:var(--text-dark-mid);}
+.empty code{background:rgba(0,0,0,0.06);padding:0.15rem 0.5rem;border-radius:5px;}
+.tabs{display:flex;gap:0.5rem;margin-bottom:1.25rem;}
+.tab{padding:0.5rem 1.1rem;border-radius:50px;border:1px solid var(--border-light);background:#fff;font-size:0.85rem;font-weight:600;cursor:pointer;}
+.tab.active{background:var(--peacock);color:#fff;border-color:var(--peacock);}
+@media(max-width:640px){.cards{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<nav class="nav"><div class="wrap">
+  <a href="/" class="nav-logo"><span class="nav-logo-mark">C</span> CreditLens</a>
+  <a href="/" class="nav-back">← Back to site</a>
+</div></nav>
+
+<section class="hero"><div class="wrap">
+  <h1>Drift monitor.</h1>
+  <p>A model silently decays when incoming applicants stop looking like its training data. This tracks each feature's Population Stability Index (PSI) against the training baseline.</p>
+</div></section>
+
+<section class="section"><div class="wrap" id="content">
+  <div class="empty">Loading drift report…</div>
+</div></section>
+
+<script>
+const BANDS = { significant:'significant', moderate:'moderate', stable:'stable' };
+function band(psi){ return psi>0.2?'significant':psi>0.1?'moderate':'stable'; }
+
+async function load(){
+  const res = await fetch('/api/drift');
+  const d = await res.json();
+  const el = document.getElementById('content');
+
+  if(!d.ready){
+    el.innerHTML = `<div class="empty">No drift report generated yet.<br><br>
+      Run <code>python -m src.drift --data data/raw --out reports</code> on your machine, then refresh.</div>`;
+    return;
+  }
+
+  const natural = d.natural_batch, shifted = d.shifted_batch;
+  let current = 'shifted';
+
+  function rows(psiMap){
+    return Object.entries(psiMap).sort((a,b)=>b[1]-a[1]).map(([f,v])=>{
+      const b = band(v);
+      const barPct = Math.min(v/0.5*100, 100);
+      return `<div class="row ${b}" style="--bar:${barPct}%">
+        <span class="r-name">${f.replace(/_/g,' ')}</span>
+        <span class="badge ${b}">${b}</span>
+        <span class="r-psi">${v.toFixed(3)}</span>
+      </div>`;
+    }).join('');
+  }
+
+  function render(){
+    const batch = current==='shifted' ? shifted : natural;
+    el.innerHTML = `
+      <div class="cards">
+        <div class="card ${natural.n_significant===0?'stable':'alert'}">
+          <div class="c-label">Natural incoming batch</div>
+          <div class="c-val">${natural.n_significant}</div>
+          <div class="c-sub">features flagged as significant drift (expected ~0)</div>
+        </div>
+        <div class="card ${shifted.n_significant>0?'alert':'stable'}">
+          <div class="c-label">Simulated shifted batch</div>
+          <div class="c-val">${shifted.n_significant}</div>
+          <div class="c-sub">features flagged — the monitor catches the shift</div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab ${current==='shifted'?'active':''}" data-b="shifted">Shifted batch</button>
+        <button class="tab ${current==='natural'?'active':''}" data-b="natural">Natural batch</button>
+      </div>
+
+      <div class="section-label">Per-feature PSI vs training baseline</div>
+      ${rows(batch.psi)}
+
+      <div class="note">
+        <strong>PSI bands:</strong> &lt;0.1 stable · 0.1–0.2 moderate · &gt;0.2 significant drift.
+        The shifted batch simulates younger, lower-income applicants with weaker external scores —
+        exactly the population change a lender would want flagged before the model starts mis-scoring.
+      </div>`;
+
+    el.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{ current=t.dataset.b; render(); }));
+  }
+  render();
+}
+load();
+</script>
+</body>
+</html>

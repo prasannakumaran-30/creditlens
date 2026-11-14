@@ -1,0 +1,26 @@
+{
+  "neural_net": {
+    "all": {
+      "roc_auc": 0.7576,
+      "pr_auc": 0.2422
+    },
+    "n": 61503,
+    "thin_file": {
+      "roc_auc": 0.7314,
+      "pr_auc": 0.2641
+    }
+  },
+  "lightgbm": {
+    "all": {
+      "roc_auc": 0.7738,
+      "pr_auc": 0.2679
+    },
+    "n": 61503,
+    "default_rate": 0.0807,
+    "thin_file": {
+      "roc_auc": 0.7567,
+      "pr_auc": 0.2891
+    },
+    "thin_file_n": 6476
+  }
+}

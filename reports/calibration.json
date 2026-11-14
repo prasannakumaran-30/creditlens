@@ -1,0 +1,11 @@
+{
+  "uncalibrated": {
+    "brier": 0.1803,
+    "ece": 0.3072
+  },
+  "calibrated": {
+    "brier": 0.0666,
+    "ece": 0.0019
+  },
+  "method": "isotonic (5-fold CV)"
+}
