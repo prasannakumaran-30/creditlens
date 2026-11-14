@@ -1,0 +1,10 @@
+data/
+models/
+node_modules/
+static/vendor/
+__pycache__/
+.pytest_cache/
+.venv/
+.ipynb_checkpoints/
+.env
+*.pyc

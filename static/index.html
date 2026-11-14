@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CreditLens — Fairer Credit, Explained</title>
+<meta name="description" content="Explainable credit risk scoring for thin-file borrowers. Predict, explain, and audit lending decisions.">
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+/* ════════════════════════════════════════════════════════════════════
+   CSS VARIABLES — Karnataka Silk palette
+   ════════════════════════════════════════════════════════════════════ */
+:root {
+  --peacock:        #0A6C74;
+  --peacock-deep:   #064E54;
+  --peacock-light:  #0E8B95;
+  --ivory:          #FAF7F2;
+  --ivory-mid:      #F0EBE3;
+  --turmeric:       #D4A017;
+  --turmeric-light: #E8B93A;
+  --kumkum:         #C53030;
+  --charcoal:       #0F0F0F;
+  --charcoal-mid:   #1A1A1A;
+  --charcoal-light: #2A2A2A;
+  --text-light:     #E8E4DD;
+  --text-muted:     #9A9590;
+  --text-dark:      #1A1715;
+  --text-dark-mid:  #4A4540;
+  --border-dark:    #2A2A2A;
+  --border-light:   #E0DBD3;
+
+  --font-display: 'DM Serif Display', serif;
+  --font-body:    'Inter', sans-serif;
+
+  --space-xs:  0.5rem;
+  --space-sm:  1rem;
+  --space-md:  2rem;
+  --space-lg:  4rem;
+  --space-xl:  6rem;
+  --space-xxl: 8rem;
+
+  --max-w: 1120px;
+  --max-w-narrow: 720px;
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   RESET & BASE
+   ════════════════════════════════════════════════════════════════════ */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--text-dark);
+  background: var(--ivory);
+  overflow-x: hidden;
+}
+
+img { max-width: 100%; display: block; }
+a { color: inherit; text-decoration: none; }
+button { font-family: inherit; cursor: pointer; border: none; }
+
+/* Focus styles */
+:focus-visible {
+  outline: 2px solid var(--peacock);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Screen reader only */
+.sr-only {
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   LAYOUT
+   ════════════════════════════════════════════════════════════════════ */
+.wrap {
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: 0 clamp(1.25rem, 5vw, 3rem);
+}
+
+.section-dark {
+  background: var(--charcoal);
+  color: var(--text-light);
+}
+
+.section-light {
+  background: var(--ivory);
+  color: var(--text-dark);
+}
+
+.section-peacock {
+  background: var(--peacock);
+  color: #fff;
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   TYPOGRAPHY
+   ════════════════════════════════════════════════════════════════════ */
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.headline-xl {
+  font-size: clamp(2.8rem, 7vw, 5.5rem);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+
+.headline-lg {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.headline-md {
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  font-weight: 700;
+}
+
+.body-lg {
+  font-size: clamp(1.05rem, 2vw, 1.25rem);
+  line-height: 1.65;
+}
+
+.body-sm {
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   BUTTONS
+   ════════════════════════════════════════════════════════════════════ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.85rem 2rem;
+  border-radius: 50px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-family: var(--font-body);
+  transition: all 0.2s ease;
+}
+
+.btn-primary {
+  background: var(--turmeric);
+  color: var(--charcoal);
+}
+.btn-primary:hover {
+  background: var(--turmeric-light);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(212,160,23,0.3);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-light);
+  border: 1px solid rgba(255,255,255,0.25);
+}
+.btn-ghost:hover {
+  background: rgba(255,255,255,0.08);
+  border-color: rgba(255,255,255,0.4);
+}
+
+.btn-cta {
+  background: #fff;
+  color: var(--peacock-deep);
+  font-size: 1.05rem;
+  padding: 1rem 2.5rem;
+}
+.btn-cta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   SCROLL ANIMATIONS
+   ════════════════════════════════════════════════════════════════════ */
+.reveal {
+  opacity: 0;
+  transform: translateY(32px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.reveal-delay-1 { transition-delay: 0.1s; }
+.reveal-delay-2 { transition-delay: 0.2s; }
+.reveal-delay-3 { transition-delay: 0.3s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+  html { scroll-behavior: auto; }
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   NAV
+   ════════════════════════════════════════════════════════════════════ */
+.nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  padding: 1rem 0;
+  transition: background 0.3s, backdrop-filter 0.3s;
+}
+.nav.scrolled {
+  background: rgba(15,15,15,0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.nav .wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.nav-logo {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.nav-logo-mark {
+  width: 28px; height: 28px;
+  background: var(--turmeric);
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--charcoal);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+.nav-links {
+  display: flex;
+  gap: 2rem;
+  list-style: none;
+}
+.nav-links a {
+  color: rgba(255,255,255,0.6);
+  font-size: 0.85rem;
+  font-weight: 700;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: #fff; }
+
+.nav-mobile-btn {
+  display: none;
+  background: none;
+  color: #fff;
+  font-size: 1.5rem;
+  padding: 0.25rem;
+}
+
+@media (max-width: 768px) {
+  .nav-links { display: none; }
+  .nav-links.open {
+    display: flex;
+    flex-direction: column;
+    position: absolute;
+    top: 100%;
+    left: 0; right: 0;
+    background: rgba(15,15,15,0.95);
+    backdrop-filter: blur(12px);
+    padding: 1.5rem;
+    gap: 1.25rem;
+  }
+  .nav-mobile-btn { display: block; }
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   1. HERO
+   ════════════════════════════════════════════════════════════════════ */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  padding: var(--space-xxl) 0 var(--space-xl);
+  position: relative;
+  overflow: hidden;
+}
+.hero-glow {
+  position: absolute;
+  width: 60vw; height: 60vw;
+  max-width: 760px; max-height: 760px;
+  right: -10%; top: 50%;
+  transform: translateY(-50%);
+  background: radial-gradient(circle, rgba(10,108,116,0.28) 0%, rgba(10,108,116,0) 68%);
+  pointer-events: none;
+  z-index: 0;
+  animation: glowDrift 14s ease-in-out infinite;
+}
+@keyframes glowDrift {
+  0%, 100% { transform: translateY(-50%) scale(1); opacity: 0.85; }
+  50%      { transform: translateY(-56%) scale(1.12); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-glow { animation: none; }
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-lg);
+  align-items: center;
+}
+
+.hero .wrap { position: relative; z-index: 1; }
+.hero-text { z-index: 2; }
+
+.hero-text h1 {
+  margin-bottom: 1.25rem;
+  color: #fff;
+}
+
+.hero-subtitle {
+  color: rgba(255,255,255,0.65);
+  margin-bottom: var(--space-md);
+  max-width: 480px;
+}
+
+.hero-btns {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.hero-canvas-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  max-width: 520px;
+  justify-self: center;
+}
+
+#hero-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+@media (max-width: 768px) {
+  .hero { padding-top: 6rem; min-height: auto; }
+  .hero-grid {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+  .hero-subtitle { margin-left: auto; margin-right: auto; }
+  .hero-btns { justify-content: center; }
+  .hero-canvas-wrap {
+    max-width: 320px;
+    margin: 0 auto;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   2. THE PROBLEM
+   ════════════════════════════════════════════════════════════════════ */
+.problem {
+  padding: var(--space-xxl) 0;
+}
+
+.problem-intro {
+  max-width: var(--max-w-narrow);
+  margin-bottom: var(--space-xl);
+}
+.problem-intro p {
+  color: var(--text-dark-mid);
+  margin-top: var(--space-sm);
+}
+
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-lg);
+}
+
+.stat-item { text-align: center; }
+
+.stat-number {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 8vw, 5rem);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--peacock);
+  letter-spacing: -0.03em;
+}
+
+.stat-label {
+  font-size: 1rem;
+  color: var(--text-dark-mid);
+  margin-top: 0.5rem;
+  max-width: 240px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.footnotes {
+  margin-top: var(--space-xl);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--border-light);
+}
+.footnotes ol {
+  list-style: decimal;
+  padding-left: 1.25rem;
+  color: var(--text-dark-mid);
+  font-size: 0.78rem;
+  line-height: 1.7;
+}
+.footnotes a {
+  color: var(--peacock);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  word-break: break-all;
+}
+
+@media (max-width: 640px) {
+  .stats-row {
+    grid-template-columns: 1fr;
+    gap: var(--space-lg);
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   3. HOW IT WORKS — pinned scroll
+   ════════════════════════════════════════════════════════════════════ */
+.pipeline-section {
+  padding: 0;
+}
+
+.pipeline-outer {
+  position: relative;
+}
+
+.pipeline-sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+.pipeline-inner {
+  width: 100%;
+}
+
+.pipeline-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-xl);
+  align-items: center;
+}
+
+.pipeline-text-area {
+  position: relative;
+  min-height: 360px;
+  padding-bottom: 3rem;
+}
+
+.pipeline-step {
+  position: absolute;
+  top: 0; left: 0;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+  pointer-events: none;
+}
+.pipeline-step.active {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.pipeline-step-num {
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--turmeric);
+  margin-bottom: 1.25rem;
+}
+.pipeline-step h3 {
+  color: #fff;
+  line-height: 1.15;
+  margin-bottom: 1rem;
+}
+.pipeline-step p {
+  color: rgba(255,255,255,0.6);
+  max-width: 420px;
+}
+
+.pipeline-visual {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pipeline-icon-wrap {
+  width: 280px; height: 280px;
+  border-radius: 50%;
+  border: 1px solid var(--border-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: border-color 0.4s;
+}
+.pipeline-icon-wrap::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, var(--turmeric), var(--peacock), var(--turmeric));
+  opacity: 0.15;
+  transition: opacity 0.4s;
+}
+
+.pipeline-icon {
+  font-size: 4rem;
+  z-index: 1;
+  transition: transform 0.4s;
+}
+
+.pipeline-progress {
+  display: flex;
+  gap: 0.5rem;
+  position: absolute;
+  bottom: 0; left: 0;
+}
+.pipeline-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.2);
+  transition: background 0.3s, transform 0.3s;
+}
+.pipeline-dot.active {
+  background: var(--turmeric);
+  transform: scale(1.3);
+}
+
+.pipeline-triggers {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  pointer-events: none;
+}
+.pipeline-trigger {
+  height: 100vh;
+}
+
+@media (max-width: 768px) {
+  .pipeline-grid { grid-template-columns: 1fr; gap: var(--space-md); }
+  .pipeline-visual { order: -1; }
+  .pipeline-icon-wrap { width: 180px; height: 180px; }
+  .pipeline-icon { font-size: 2.5rem; }
+  .pipeline-text-area { min-height: 300px; padding-bottom: 2.5rem; }
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   4. FEATURES
+   ════════════════════════════════════════════════════════════════════ */
+.features {
+  padding: var(--space-xxl) 0;
+}
+
+.features-header {
+  max-width: var(--max-w-narrow);
+  margin-bottom: var(--space-xl);
+}
+.features-header p {
+  color: var(--text-dark-mid);
+  margin-top: var(--space-sm);
+}
+
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.feat-item {
+  padding: var(--space-md);
+  border-top: 1px solid var(--border-light);
+  border-right: 1px solid var(--border-light);
+  transition: background 0.3s ease, transform 0.3s ease;
+}
+.feat-item:nth-child(3n) { border-right: none; }
+.feat-item:nth-child(n+4) { /* already has top border */ }
+.feat-item:hover {
+  background: #fff;
+  transform: translateY(-4px);
+  box-shadow: 0 12px 30px rgba(15,15,15,0.06);
+}
+
+.feat-item h3 {
+  font-size: 1.15rem;
+  margin-bottom: 0.5rem;
+  color: var(--text-dark);
+}
+.feat-item p {
+  color: var(--text-dark-mid);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+@media (max-width: 768px) {
+  .features-grid { grid-template-columns: 1fr; }
+  .feat-item { border-right: none; }
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   5. APPLICATIONS
+   ════════════════════════════════════════════════════════════════════ */
+.applications {
+  padding: var(--space-xxl) 0;
+}
+
+.applications-header {
+  max-width: var(--max-w-narrow);
+  margin-bottom: var(--space-xl);
+}
+.applications-header p {
+  color: rgba(255,255,255,0.55);
+  margin-top: var(--space-sm);
+}
+
+.app-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1px;
+  background: var(--border-dark);
+  border: 1px solid var(--border-dark);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.app-item {
+  background: var(--charcoal-mid);
+  padding: var(--space-md) var(--space-md);
+  transition: background 0.3s ease, transform 0.3s ease;
+}
+.app-item:hover {
+  background: var(--charcoal-light);
+  transform: translateY(-3px);
+}
+
+.app-item h3 {
+  font-size: 1.05rem;
+  color: #fff;
+  margin-bottom: 0.4rem;
+}
+.app-item p {
+  color: rgba(255,255,255,0.5);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 640px) {
+  .app-grid { grid-template-columns: 1fr; }
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   6. TECH SPECS
+   ════════════════════════════════════════════════════════════════════ */
+.specs {
+  padding: var(--space-xxl) 0;
+}
+
+.specs-header {
+  max-width: var(--max-w-narrow);
+  margin-bottom: var(--space-xl);
+}
+.specs-header p {
+  color: var(--text-dark-mid);
+  margin-top: var(--space-sm);
+}
+
+.spec-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.spec-table tr {
+  border-bottom: 1px solid var(--border-light);
+}
+.spec-table tr:last-child { border-bottom: none; }
+
+.spec-table td {
+  padding: 1.1rem 0;
+  vertical-align: top;
+}
+
+.spec-table td:first-child {
+  color: var(--text-dark-mid);
+  font-size: 0.92rem;
+  width: 45%;
+  padding-right: var(--space-md);
+}
+
+.spec-table td:last-child {
+  font-weight: 700;
+  color: var(--text-dark);
+  font-size: 0.95rem;
+}
+
+@media (max-width: 480px) {
+  .spec-table td:first-child { width: 50%; font-size: 0.85rem; }
+  .spec-table td:last-child { font-size: 0.88rem; }
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   7. TEAM
+   ════════════════════════════════════════════════════════════════════ */
+.team {
+  padding: var(--space-xxl) 0;
+  text-align: center;
+}
+
+.team h2 { color: #fff; margin-bottom: var(--space-sm); }
+
+.team-name {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--turmeric);
+  margin-bottom: 0.25rem;
+}
+
+.team-role {
+  color: rgba(255,255,255,0.55);
+  font-size: 1rem;
+  margin-bottom: var(--space-md);
+  line-height: 1.6;
+}
+
+.team-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--turmeric);
+  font-weight: 700;
+  font-size: 0.95rem;
+  border: 1px solid rgba(212,160,23,0.3);
+  padding: 0.7rem 1.5rem;
+  border-radius: 50px;
+  transition: all 0.2s;
+}
+.team-link:hover {
+  background: rgba(212,160,23,0.1);
+  border-color: var(--turmeric);
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   8. CTA
+   ════════════════════════════════════════════════════════════════════ */
+.cta {
+  padding: var(--space-xxl) 0;
+  text-align: center;
+}
+
+.cta h2 { color: #fff; margin-bottom: var(--space-sm); }
+.cta p {
+  color: rgba(255,255,255,0.7);
+  max-width: 480px;
+  margin: 0 auto var(--space-md);
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   FOOTER
+   ════════════════════════════════════════════════════════════════════ */
+.site-footer {
+  background: var(--charcoal);
+  border-top: 1px solid var(--border-dark);
+  padding: var(--space-md) 0;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+</style>
+</head>
+
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     NAV
+     ═══════════════════════════════════════════════════════════════════ -->
+<nav class="nav" role="navigation" aria-label="Main navigation">
+  <div class="wrap">
+    <a href="#" class="nav-logo" aria-label="CreditLens home">
+      <span class="nav-logo-mark" aria-hidden="true">C</span>
+      CreditLens
+    </a>
+    <button class="nav-mobile-btn" aria-label="Open menu" aria-expanded="false" onclick="document.querySelector('.nav-links').classList.toggle('open'); this.setAttribute('aria-expanded', this.getAttribute('aria-expanded')==='false')">☰</button>
+    <ul class="nav-links">
+      <li><a href="#problem">The Problem</a></li>
+      <li><a href="#pipeline">How It Works</a></li>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#specs">Tech Specs</a></li>
+      <li><a href="/demo" class="btn btn-primary" style="padding:0.5rem 1.25rem;font-size:0.82rem;">Try It</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     1. HERO
+     ═══════════════════════════════════════════════════════════════════ -->
+<section class="hero section-dark" aria-label="Introduction">
+  <div class="hero-glow" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="hero-grid">
+      <div class="hero-text">
+        <h1 class="headline-xl">Fairer credit.<br>Explained.</h1>
+        <p class="body-lg hero-subtitle">
+          Explainable credit risk scoring for thin-file borrowers —
+          so lenders can say yes to people they'd otherwise turn away.
+        </p>
+        <div class="hero-btns">
+          <a href="/demo" class="btn btn-primary">Try the demo</a>
+          <a href="#pipeline" class="btn btn-ghost">See how it works →</a>
+        </div>
+      </div>
+      <div class="hero-canvas-wrap" aria-hidden="true">
+        <canvas id="hero-canvas"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     2. THE PROBLEM
+     ═══════════════════════════════════════════════════════════════════ -->
+<section id="problem" class="problem section-light" aria-label="The problem">
+  <div class="wrap">
+    <div class="problem-intro reveal">
+      <h2 class="headline-lg">Millions are locked out of credit — not because they're risky, but because they're invisible.</h2>
+      <p class="body-lg">Traditional scoring needs years of history. First-time borrowers, migrants, and rural communities don't have that. The data exists — it just needs a better model.</p>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-item reveal">
+        <div class="stat-number" data-target="76" data-suffix="M">0</div>
+        <p class="stat-label">Americans have thin or no credit files — roughly 1 in 3 adults<sup>1</sup></p>
+      </div>
+      <div class="stat-item reveal reveal-delay-1">
+        <div class="stat-number" data-target="1.4" data-suffix="B" data-decimal="1">0</div>
+        <p class="stat-label">adults globally remain outside the formal financial system<sup>2</sup></p>
+      </div>
+      <div class="stat-item reveal reveal-delay-2">
+        <div class="stat-number" data-target="30" data-suffix="%">0</div>
+        <p class="stat-label">of consumers in low-income areas are credit invisible, vs. 4% in wealthier ones<sup>3</sup></p>
+      </div>
+    </div>
+
+    <div class="footnotes reveal">
+      <ol>
+        <li>Equifax, "Alternative Data FAQ." <a href="https://www.equifax.com/business/blog/-/insight/article/alternative-data-your-frequently-asked-questions-answered/" target="_blank" rel="noopener">equifax.com</a></li>
+        <li>World Bank, Global Findex Database 2025. <a href="https://www.worldbank.org/en/publication/globalfindex" target="_blank" rel="noopener">worldbank.org</a></li>
+        <li>CFPB, "Data Point: Credit Invisibles." <a href="https://www.consumerfinance.gov/about-us/newsroom/cfpb-report-finds-26-million-consumers-are-credit-invisible/" target="_blank" rel="noopener">consumerfinance.gov</a></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     3. HOW IT WORKS — pinned scroll
+     ═══════════════════════════════════════════════════════════════════ -->
+<section id="pipeline" class="pipeline-section section-dark" aria-label="How it works">
+  <div class="pipeline-outer" style="min-height: 400vh;">
+    <div class="pipeline-sticky">
+      <div class="wrap pipeline-inner">
+        <div class="pipeline-grid">
+          <div class="pipeline-text-area">
+            <div class="pipeline-step active" data-step="0">
+              <div class="pipeline-step-num">Step 1 of 4</div>
+              <h3 class="headline-md">Ingest &amp; join</h3>
+              <p class="body-lg">Load 307,000 loan applications. Join bureau credit history and previous loan records. Flag applicants with two or fewer prior records as thin-file.</p>
+            </div>
+            <div class="pipeline-step" data-step="1">
+              <div class="pipeline-step-num">Step 2 of 4</div>
+              <h3 class="headline-md">Audit for leakage</h3>
+              <p class="body-lg">Screen every feature with univariate AUC. Anything above 0.85 gets flagged as a potential data leak before it can contaminate the model.</p>
+            </div>
+            <div class="pipeline-step" data-step="2">
+              <div class="pipeline-step-num">Step 3 of 4</div>
+              <h3 class="headline-md">Train &amp; compare</h3>
+              <p class="body-lg">LightGBM with class balancing versus a logistic regression baseline. Stratified split preserves the 8% default rate. Every metric is reported for thin-file applicants separately.</p>
+            </div>
+            <div class="pipeline-step" data-step="3">
+              <div class="pipeline-step-num">Step 4 of 4</div>
+              <h3 class="headline-md">Explain &amp; audit</h3>
+              <p class="body-lg">SHAP TreeExplainer gives top-5 reasons per decision. Counterfactuals suggest the smallest change to flip a decline. Fairness audit with per-group threshold adjustment.</p>
+            </div>
+            <div class="pipeline-progress" role="progressbar" aria-label="Pipeline progress">
+              <div class="pipeline-dot active"></div>
+              <div class="pipeline-dot"></div>
+              <div class="pipeline-dot"></div>
+              <div class="pipeline-dot"></div>
+            </div>
+          </div>
+
+          <div class="pipeline-visual">
+            <div class="pipeline-icon-wrap">
+              <div class="pipeline-icon" id="pipeline-icon" aria-hidden="true">⬇</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scroll triggers -->
+    <div class="pipeline-triggers" aria-hidden="true">
+      <div class="pipeline-trigger" data-index="0"></div>
+      <div class="pipeline-trigger" data-index="1"></div>
+      <div class="pipeline-trigger" data-index="2"></div>
+      <div class="pipeline-trigger" data-index="3"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     4. FEATURES
+     ═══════════════════════════════════════════════════════════════════ -->
+<section id="features" class="features section-light" aria-label="Features">
+  <div class="wrap">
+    <div class="features-header reveal">
+      <h2 class="headline-lg">Built to be trusted, not just accurate.</h2>
+      <p class="body-lg">Every piece of the system is designed for transparency — from data ingestion to the final score.</p>
+    </div>
+
+    <div class="features-grid">
+      <div class="feat-item reveal">
+        <h3>SHAP explanations</h3>
+        <p>Every prediction ships with the top 5 features driving it. Loan officers see why, not just what.</p>
+      </div>
+      <div class="feat-item reveal reveal-delay-1">
+        <h3>Counterfactual suggestions</h3>
+        <p>Instead of a flat "declined," the model suggests the smallest realistic change to flip the decision.</p>
+      </div>
+      <div class="feat-item reveal reveal-delay-2">
+        <h3>Fairness audit</h3>
+        <p>Automatic bias detection across gender groups. Approval rate, TPR, FPR, and FNR gaps are measured and reported.</p>
+      </div>
+      <div class="feat-item reveal">
+        <h3>Equal opportunity mitigation</h3>
+        <p>Per-group threshold adjustment cuts the FNR gap from 6.3 percentage points down to 0.57 — without retraining.</p>
+      </div>
+      <div class="feat-item reveal reveal-delay-1">
+        <h3>Leakage screening</h3>
+        <p>Univariate AUC audit flags any feature above 0.85 before it touches the model. No contaminated predictions.</p>
+      </div>
+      <div class="feat-item reveal reveal-delay-2">
+        <h3>Thin-file first</h3>
+        <p>Metrics are reported separately for thin-file applicants. The model isn't just good on average — it's tested where it matters most.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     5. APPLICATIONS
+     ═══════════════════════════════════════════════════════════════════ -->
+<section id="applications" class="applications section-dark" aria-label="Applications">
+  <div class="wrap">
+    <div class="applications-header reveal">
+      <h2 class="headline-lg" style="color:#fff;">Where it helps.</h2>
+      <p class="body-lg">Six places where explainable, fair credit scoring changes outcomes.</p>
+    </div>
+
+    <div class="app-grid">
+      <div class="app-item reveal">
+        <h3>Microfinance lenders</h3>
+        <p>Assess first-time borrowers in rural India without relying on CIBIL history that doesn't exist yet.</p>
+      </div>
+      <div class="app-item reveal reveal-delay-1">
+        <h3>Student loan applications</h3>
+        <p>Eighteen-year-olds have no credit file. Score them on what's available — family income, loan-to-income ratio — and explain the decision.</p>
+      </div>
+      <div class="app-item reveal">
+        <h3>Rural banking</h3>
+        <p>Branch managers in smaller towns get a risk score plus the five reasons behind it, in language they can relay to the applicant.</p>
+      </div>
+      <div class="app-item reveal reveal-delay-1">
+        <h3>Migrant worker loans</h3>
+        <p>Workers applying for their first bank loan after relocating. Bureau history is sparse, but repayment capacity is real.</p>
+      </div>
+      <div class="app-item reveal">
+        <h3>Regulatory compliance</h3>
+        <p>Lending audits demand explainability. SHAP reasons and fairness reports are ready-made documentation.</p>
+      </div>
+      <div class="app-item reveal reveal-delay-1">
+        <h3>Fintech credit products</h3>
+        <p>Startups building inclusive BNPL or nano-lending products. Plug in a model that's pre-audited for bias.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     6. TECH SPECS
+     ═══════════════════════════════════════════════════════════════════ -->
+<section id="specs" class="specs section-light" aria-label="Technical specifications">
+  <div class="wrap">
+    <div class="specs-header reveal">
+      <h2 class="headline-lg">Under the hood.</h2>
+      <p class="body-lg">Measured numbers from our hold-out test set. Nothing estimated.</p>
+    </div>
+
+    <table class="spec-table reveal" role="table" aria-label="Model performance specifications">
+      <tbody>
+        <tr>
+          <td>Dataset</td>
+          <td>Home Credit Default Risk · 307,511 applicants</td>
+        </tr>
+        <tr>
+          <td>Default rate</td>
+          <td>8.07%</td>
+        </tr>
+        <tr>
+          <td>ROC-AUC (all applicants)</td>
+          <td>0.7615 <span style="color:var(--text-dark-mid);font-weight:400;font-size:0.82rem;">vs. baseline 0.7463</span></td>
+        </tr>
+        <tr>
+          <td>ROC-AUC (thin-file only)</td>
+          <td>0.7438 <span style="color:var(--text-dark-mid);font-weight:400;font-size:0.82rem;">vs. baseline 0.7178</span></td>
+        </tr>
+        <tr>
+          <td>PR-AUC (all applicants)</td>
+          <td>0.2563 <span style="color:var(--text-dark-mid);font-weight:400;font-size:0.82rem;">vs. baseline 0.2281</span></td>
+        </tr>
+        <tr>
+          <td>PR-AUC (thin-file only)</td>
+          <td>0.2691 <span style="color:var(--text-dark-mid);font-weight:400;font-size:0.82rem;">vs. baseline 0.2307</span></td>
+        </tr>
+        <tr>
+          <td>FNR gap before mitigation</td>
+          <td>6.3 pp</td>
+        </tr>
+        <tr>
+          <td>FNR gap after mitigation</td>
+          <td>0.57 pp</td>
+        </tr>
+        <tr>
+          <td>Model</td>
+          <td>LightGBM · 500 trees · learning rate 0.03</td>
+        </tr>
+        <tr>
+          <td>Baseline</td>
+          <td>Logistic Regression · StandardScaler + SimpleImputer</td>
+        </tr>
+        <tr>
+          <td>Explainability</td>
+          <td>SHAP TreeExplainer · top 5 per prediction</td>
+        </tr>
+        <tr>
+          <td>Fairness</td>
+          <td>Equal opportunity · per-group threshold adjustment</td>
+        </tr>
+        <tr>
+          <td>Stack</td>
+          <td>Python · pandas · scikit-learn · LightGBM · SHAP · Streamlit</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     7. TEAM
+     ═══════════════════════════════════════════════════════════════════ -->
+<section id="team" class="team section-dark" aria-label="Team">
+  <div class="wrap">
+    <h2 class="headline-lg reveal">Built by</h2>
+    <div class="reveal" style="margin-top:var(--space-md);">
+      <p class="team-name">M Prasanna</p>
+      <p class="team-role">
+        B.E. Artificial Intelligence &amp; Data Science<br>
+        RNS Institute of Technology, Bengaluru
+      </p>
+      <a href="https://github.com/" class="team-link" target="_blank" rel="noopener">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+        View on GitHub
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     8. CTA
+     ═══════════════════════════════════════════════════════════════════ -->
+<section class="cta section-peacock" aria-label="Call to action">
+  <div class="wrap">
+    <h2 class="headline-lg reveal">See it in action.</h2>
+    <p class="body-lg reveal">Enter an applicant's details. Get a risk score, the reasons behind it, and a suggestion to improve it — in seconds.</p>
+    <a href="/demo" class="btn btn-cta reveal">Launch the demo →</a>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     FOOTER
+     ═══════════════════════════════════════════════════════════════════ -->
+<footer class="site-footer">
+  <div class="wrap">
+    CreditLens · Portfolio project · Trained on the Home Credit public dataset · Not for production lending
+  </div>
+</footer>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     SCRIPTS
+     ═══════════════════════════════════════════════════════════════════ -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ────────────────────────────────────────
+   3D CREDIT CARD
+   ──────────────────────────────────────── */
+(function initHero() {
+  const canvas = document.getElementById('hero-canvas');
+  if (!canvas) return;
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: true,
+    alpha: true,
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+  camera.position.set(0, 0.3, 4.5);
+
+  // Lights
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+  scene.add(ambientLight);
+
+  const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+  dirLight.position.set(3, 5, 4);
+  scene.add(dirLight);
+
+  const rimLight = new THREE.DirectionalLight(0x0A6C74, 0.5);
+  rimLight.position.set(-3, 2, -2);
+  scene.add(rimLight);
+
+  // Credit card — rounded box
+  const cardW = 2.8, cardH = 1.75, cardD = 0.06;
+  const cardGeo = new THREE.BoxGeometry(cardW, cardH, cardD, 4, 4, 1);
+  const cardMat = new THREE.MeshStandardMaterial({
+    color: 0x0F0F0F,
+    metalness: 0.7,
+    roughness: 0.35,
+  });
+  const card = new THREE.Mesh(cardGeo, cardMat);
+  scene.add(card);
+
+  // Gold chip
+  const chipGeo = new THREE.BoxGeometry(0.4, 0.32, 0.02);
+  const chipMat = new THREE.MeshStandardMaterial({
+    color: 0xD4A017,
+    metalness: 0.9,
+    roughness: 0.2,
+  });
+  const chip = new THREE.Mesh(chipGeo, chipMat);
+  chip.position.set(-0.7, 0.2, cardD / 2 + 0.01);
+  card.add(chip);
+
+  // Chip lines
+  const lineGeo = new THREE.BoxGeometry(0.35, 0.008, 0.005);
+  const lineMat = new THREE.MeshStandardMaterial({ color: 0xB8860B, metalness: 0.8, roughness: 0.3 });
+  for (let i = 0; i < 3; i++) {
+    const line = new THREE.Mesh(lineGeo, lineMat);
+    line.position.set(0, -0.06 + i * 0.06, 0.012);
+    chip.add(line);
+  }
+
+  // Contactless icon (3 arcs)
+  const arcMat = new THREE.MeshBasicMaterial({ color: 0xD4A017 });
+  for (let i = 1; i <= 3; i++) {
+    const arcGeo = new THREE.TorusGeometry(0.04 * i, 0.008, 8, 16, Math.PI * 0.7);
+    const arc = new THREE.Mesh(arcGeo, arcMat);
+    arc.position.set(-0.2, 0.2, cardD / 2 + 0.015);
+    arc.rotation.z = -Math.PI * 0.35;
+    card.add(arc);
+  }
+
+  // Subtle text bars (representing card number)
+  const barMat = new THREE.MeshStandardMaterial({ color: 0x333333, metalness: 0.5, roughness: 0.6 });
+  for (let i = 0; i < 4; i++) {
+    const barGeo = new THREE.BoxGeometry(0.45, 0.06, 0.005);
+    const bar = new THREE.Mesh(barGeo, barMat);
+    bar.position.set(-0.65 + i * 0.55, -0.25, cardD / 2 + 0.005);
+    card.add(bar);
+  }
+
+  // CreditLens text bar
+  const brandGeo = new THREE.BoxGeometry(0.6, 0.07, 0.005);
+  const brandMat = new THREE.MeshStandardMaterial({ color: 0x0A6C74, metalness: 0.6, roughness: 0.4 });
+  const brand = new THREE.Mesh(brandGeo, brandMat);
+  brand.position.set(0.8, 0.6, cardD / 2 + 0.005);
+  card.add(brand);
+
+  // Floating particles
+  const particleCount = 60;
+  const positions = new Float32Array(particleCount * 3);
+  for (let i = 0; i < particleCount; i++) {
+    positions[i * 3]     = (Math.random() - 0.5) * 6;
+    positions[i * 3 + 1] = (Math.random() - 0.5) * 6;
+    positions[i * 3 + 2] = (Math.random() - 0.5) * 4 - 1;
+  }
+  const particleGeo = new THREE.BufferGeometry();
+  particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const particleMat = new THREE.PointsMaterial({
+    color: 0xD4A017,
+    size: 0.025,
+    transparent: true,
+    opacity: 0.5,
+  });
+  const particles = new THREE.Points(particleGeo, particleMat);
+  scene.add(particles);
+
+  // Initial tilt
+  card.rotation.x = 0.15;
+  card.rotation.y = -0.3;
+
+  // Mouse reactivity — card leans toward the cursor
+  let pointerX = 0, pointerY = 0;      // target (-1..1)
+  let curX = 0, curY = 0;              // smoothed
+  window.addEventListener('pointermove', (e) => {
+    pointerX = (e.clientX / window.innerWidth) * 2 - 1;
+    pointerY = (e.clientY / window.innerHeight) * 2 - 1;
+  }, { passive: true });
+  window.addEventListener('pointerleave', () => { pointerX = 0; pointerY = 0; });
+
+  // Resize
+  function resize() {
+    const wrap = canvas.parentElement;
+    const w = wrap.clientWidth;
+    const h = wrap.clientHeight;
+    renderer.setSize(w, h);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // Animate
+  let t = 0;
+  function animate() {
+    requestAnimationFrame(animate);
+    t += 0.005;
+
+    if (!reducedMotion) {
+      // ease the smoothed pointer toward the target
+      curX += (pointerX - curX) * 0.05;
+      curY += (pointerY - curY) * 0.05;
+
+      // idle float + drift, plus lean toward cursor
+      card.rotation.y = -0.3 + Math.sin(t) * 0.12 + curX * 0.5;
+      card.rotation.x = 0.15 + Math.cos(t * 0.7) * 0.04 + curY * 0.35;
+      card.position.y = Math.sin(t * 1.3) * 0.08;
+
+      particles.rotation.y = t * 0.1;
+      particles.rotation.x = curY * 0.1;
+
+      // light follows the cursor a little, so the metal catches it
+      dirLight.position.x = 3 + curX * 2;
+      dirLight.position.y = 5 - curY * 2;
+    }
+
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+
+
+/* ────────────────────────────────────────
+   NAV SCROLL
+   ──────────────────────────────────────── */
+const nav = document.querySelector('.nav');
+window.addEventListener('scroll', () => {
+  nav.classList.toggle('scrolled', window.scrollY > 60);
+}, { passive: true });
+
+
+/* ────────────────────────────────────────
+   SCROLL REVEAL
+   ──────────────────────────────────────── */
+if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const revealObs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        revealObs.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+}
+
+
+/* ────────────────────────────────────────
+   COUNT-UP NUMBERS
+   ──────────────────────────────────────── */
+function countUp(el) {
+  const target = parseFloat(el.dataset.target);
+  const suffix = el.dataset.suffix || '';
+  const decimal = parseInt(el.dataset.decimal) || 0;
+  const duration = 1800;
+  const start = performance.now();
+
+  function tick(now) {
+    const elapsed = now - start;
+    const progress = Math.min(elapsed / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3); // ease-out cubic
+    const current = target * eased;
+    el.textContent = (decimal > 0 ? current.toFixed(decimal) : Math.round(current)) + suffix;
+    if (progress < 1) requestAnimationFrame(tick);
+  }
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    el.textContent = (decimal > 0 ? target.toFixed(decimal) : target) + suffix;
+  } else {
+    requestAnimationFrame(tick);
+  }
+}
+
+const countObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      countUp(e.target);
+      countObs.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.5 });
+document.querySelectorAll('.stat-number').forEach(el => countObs.observe(el));
+
+
+/* ────────────────────────────────────────
+   PIPELINE PINNED SCROLL
+   ──────────────────────────────────────── */
+const pipelineIcons = ['⬇', '🔍', '⚙', '✦'];
+const pipelineSteps = document.querySelectorAll('.pipeline-step');
+const pipelineDots = document.querySelectorAll('.pipeline-dot');
+const pipelineIconEl = document.getElementById('pipeline-icon');
+let currentStep = 0;
+
+function setStep(index) {
+  if (index === currentStep && pipelineSteps[currentStep].classList.contains('active')) return;
+  currentStep = index;
+
+  pipelineSteps.forEach((s, i) => s.classList.toggle('active', i === index));
+  pipelineDots.forEach((d, i) => d.classList.toggle('active', i === index));
+  if (pipelineIconEl) pipelineIconEl.textContent = pipelineIcons[index] || '◆';
+}
+
+const triggerObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      const idx = parseInt(e.target.dataset.index);
+      setStep(idx);
+    }
+  });
+}, { threshold: 0.5 });
+
+document.querySelectorAll('.pipeline-trigger').forEach(el => triggerObs.observe(el));
+
+
+/* ────────────────────────────────────────
+   CLOSE MOBILE NAV ON LINK CLICK
+   ──────────────────────────────────────── */
+document.querySelectorAll('.nav-links a').forEach(a => {
+  a.addEventListener('click', () => {
+    document.querySelector('.nav-links').classList.remove('open');
+    const btn = document.querySelector('.nav-mobile-btn');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  });
+});
+</script>
+
+</body>
+</html>

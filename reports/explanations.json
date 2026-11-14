@@ -1,0 +1,119 @@
+{
+  "base_value": -0.4993,
+  "n_test_samples": 61503,
+  "example_explanations": {
+    "high_risk": {
+      "predicted_risk": 0.9538,
+      "actual_default": 1,
+      "top_reasons": [
+        {
+          "feature": "EXT_SOURCE_2",
+          "value": 0.0,
+          "shap_impact": 1.1024,
+          "direction": "increases risk"
+        },
+        {
+          "feature": "EXT_SOURCE_3",
+          "value": 0.0371,
+          "shap_impact": 1.0262,
+          "direction": "increases risk"
+        },
+        {
+          "feature": "bureau_overdue_count",
+          "value": 3.0,
+          "shap_impact": 0.4442,
+          "direction": "increases risk"
+        },
+        {
+          "feature": "bureau_active_count",
+          "value": 9.0,
+          "shap_impact": 0.249,
+          "direction": "increases risk"
+        },
+        {
+          "feature": "FLAG_DOCUMENT_18",
+          "value": 1.0,
+          "shap_impact": -0.2093,
+          "direction": "decreases risk"
+        }
+      ],
+      "counterfactual": null
+    },
+    "low_risk": {
+      "predicted_risk": 0.017,
+      "actual_default": 0,
+      "top_reasons": [
+        {
+          "feature": "DAYS_EMPLOYED",
+          "value": -12615.0,
+          "shap_impact": -0.8937,
+          "direction": "decreases risk"
+        },
+        {
+          "feature": "EXT_SOURCE_2",
+          "value": 0.7947,
+          "shap_impact": -0.8151,
+          "direction": "decreases risk"
+        },
+        {
+          "feature": "EXT_SOURCE_3",
+          "value": 0.6675,
+          "shap_impact": -0.3784,
+          "direction": "decreases risk"
+        },
+        {
+          "feature": "prev_refusal_rate",
+          "value": null,
+          "shap_impact": -0.2318,
+          "direction": "decreases risk"
+        },
+        {
+          "feature": "OWN_CAR_AGE",
+          "value": 7.0,
+          "shap_impact": -0.1807,
+          "direction": "decreases risk"
+        }
+      ],
+      "counterfactual": {
+        "message": "Applicant is already below the risk threshold."
+      }
+    },
+    "thin_file_high_risk": {
+      "predicted_risk": 0.9215,
+      "actual_default": 1,
+      "top_reasons": [
+        {
+          "feature": "EXT_SOURCE_3",
+          "value": 0.033,
+          "shap_impact": 0.9475,
+          "direction": "increases risk"
+        },
+        {
+          "feature": "EXT_SOURCE_2",
+          "value": 0.0159,
+          "shap_impact": 0.8726,
+          "direction": "increases risk"
+        },
+        {
+          "feature": "EXT_SOURCE_1",
+          "value": 0.0222,
+          "shap_impact": 0.7728,
+          "direction": "increases risk"
+        },
+        {
+          "feature": "AMT_GOODS_PRICE",
+          "value": 900000.0,
+          "shap_impact": -0.2362,
+          "direction": "decreases risk"
+        },
+        {
+          "feature": "bureau_debt_to_credit",
+          "value": 0.972,
+          "shap_impact": 0.2012,
+          "direction": "increases risk"
+        }
+      ],
+      "counterfactual": null
+    }
+  }
+}

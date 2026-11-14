@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CreditLens — Try the Demo</title>
+<meta name="description" content="Interactive credit risk assessment — score, reasons, and counterfactual.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --peacock:        #0A6C74;
+  --peacock-deep:   #064E54;
+  --ivory:          #FAF7F2;
+  --ivory-mid:      #F0EBE3;
+  --turmeric:       #D4A017;
+  --turmeric-light: #E8B93A;
+  --kumkum:         #C53030;
+  --green:          #2F7D4F;
+  --charcoal:       #0F0F0F;
+  --charcoal-mid:   #1A1A1A;
+  --text-light:     #E8E4DD;
+  --text-dark:      #1A1715;
+  --text-dark-mid:  #4A4540;
+  --border-light:   #E0DBD3;
+  --font-display: 'DM Serif Display', serif;
+  --font-body:    'Inter', sans-serif;
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+body {
+  font-family: var(--font-body);
+  color: var(--text-dark);
+  background: var(--ivory);
+  line-height: 1.6;
+}
+a { color: inherit; text-decoration: none; }
+button { font-family: inherit; cursor: pointer; border: none; }
+:focus-visible { outline: 2px solid var(--peacock); outline-offset: 3px; border-radius: 4px; }
+
+.wrap { max-width: 1000px; margin: 0 auto; padding: 0 clamp(1.25rem, 5vw, 2.5rem); }
+
+/* ── Nav ── */
+.nav {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(15,15,15,0.92);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  padding: 1rem 0;
+}
+.nav .wrap { display: flex; align-items: center; justify-content: space-between; }
+.nav-logo {
+  font-family: var(--font-display); font-size: 1.25rem; color: #fff;
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.nav-logo-mark {
+  width: 28px; height: 28px; background: var(--turmeric); border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--charcoal); font-size: 0.8rem; font-weight: 700; font-family: var(--font-body);
+}
+.nav-back { color: rgba(255,255,255,0.7); font-size: 0.85rem; font-weight: 600; }
+.nav-back:hover { color: #fff; }
+
+/* ── Hero ── */
+.demo-hero {
+  background: var(--charcoal); color: var(--text-light);
+  padding: clamp(3rem, 8vw, 5rem) 0;
+}
+.demo-hero h1 {
+  font-family: var(--font-display); font-weight: 400;
+  font-size: clamp(2.2rem, 6vw, 3.6rem); color: #fff;
+  letter-spacing: -0.01em; line-height: 1.05; margin-bottom: 1rem;
+}
+.demo-hero p {
+  font-size: clamp(1.05rem, 2vw, 1.2rem);
+  color: rgba(255,255,255,0.65); max-width: 540px;
+}
+
+/* ── Form ── */
+.form-section { padding: clamp(2.5rem, 6vw, 4rem) 0; }
+.form-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem;
+}
+.field-group h2 {
+  font-family: var(--font-body); font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.08em; color: var(--peacock);
+  margin-bottom: 1.25rem; padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border-light);
+}
+.field { margin-bottom: 1.25rem; }
+.field label {
+  display: block; font-size: 0.85rem; font-weight: 600;
+  color: var(--text-dark-mid); margin-bottom: 0.4rem;
+}
+.field input[type="number"] {
+  width: 100%; padding: 0.6rem 0.75rem; font-size: 0.95rem; font-family: var(--font-body);
+  border: 1px solid var(--border-light); border-radius: 8px; background: #fff;
+  color: var(--text-dark);
+}
+.field input[type="number"]:focus { border-color: var(--peacock); outline: none; }
+
+/* range sliders */
+.slider-row { display: flex; align-items: center; gap: 0.75rem; }
+input[type="range"] {
+  -webkit-appearance: none; appearance: none; flex: 1; height: 4px;
+  background: var(--ivory-mid); border-radius: 2px; outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 18px; height: 18px;
+  background: var(--peacock); border-radius: 50%; cursor: pointer;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 18px; height: 18px; background: var(--peacock);
+  border: none; border-radius: 50%; cursor: pointer;
+}
+.slider-val {
+  min-width: 48px; text-align: right; font-size: 0.9rem; font-weight: 700;
+  color: var(--peacock); font-variant-numeric: tabular-nums;
+}
+
+.assess-btn {
+  margin-top: 1rem; width: 100%; padding: 1rem;
+  background: var(--turmeric); color: var(--charcoal);
+  border-radius: 50px; font-size: 1rem; font-weight: 700;
+  transition: all 0.2s;
+}
+.assess-btn:hover { background: var(--turmeric-light); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(212,160,23,0.3); }
+.assess-btn:active { transform: scale(0.99); }
+.assess-btn:disabled { opacity: 0.6; cursor: wait; transform: none; }
+
+/* ── Results ── */
+.results { display: none; padding-bottom: clamp(3rem, 8vw, 5rem); }
+.results.show { display: block; }
+
+.risk-card {
+  padding: 1.75rem; border-radius: 14px; margin-bottom: 1.5rem;
+  border: 1px solid var(--border-light); background: #fff;
+  display: flex; align-items: center; gap: 1.75rem;
+}
+.risk-card.g { background: #EDF7F0; border-color: #CDE8D5; }
+.risk-card.y { background: #FDF6E3; border-color: #F0E2B8; }
+.risk-card.r { background: #FBEAEA; border-color: #F0C9C9; }
+.risk-card .decision { font-family: var(--font-display); font-size: 1.6rem; color: var(--text-dark); margin-bottom: 0.25rem; }
+.risk-card .sub { font-size: 0.9rem; color: var(--text-dark-mid); }
+.risk-card .sub strong { color: var(--text-dark); }
+.risk-card .rc-body { flex: 1; }
+
+/* ── Animated gauge ── */
+.gauge { position: relative; width: 132px; height: 84px; flex-shrink: 0; }
+.gauge svg { width: 100%; height: 100%; overflow: visible; }
+.gauge-track { fill: none; stroke: rgba(0,0,0,0.08); stroke-width: 11; stroke-linecap: round; }
+.gauge-fill  { fill: none; stroke-width: 11; stroke-linecap: round;
+  transition: stroke-dashoffset 1.1s cubic-bezier(0.22,1,0.36,1), stroke 0.4s ease; }
+.gauge.g .gauge-fill { stroke: var(--green); }
+.gauge.y .gauge-fill { stroke: var(--turmeric); }
+.gauge.r .gauge-fill { stroke: var(--kumkum); }
+.gauge-num {
+  position: absolute; left: 0; right: 0; bottom: 2px; text-align: center;
+  font-family: var(--font-display); font-size: 1.5rem; color: var(--text-dark);
+  font-variant-numeric: tabular-nums;
+}
+.gauge-cap { position: absolute; left: 0; right: 0; bottom: -14px; text-align: center;
+  font-size: 0.62rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dark-mid); }
+
+@media (max-width: 480px) {
+  .risk-card { flex-direction: column; text-align: center; gap: 1.25rem; }
+}
+
+.metric-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
+  background: var(--border-light); border: 1px solid var(--border-light);
+  border-radius: 12px; overflow: hidden; margin-bottom: 2rem;
+}
+.metric {
+  background: #fff; padding: 1.1rem;
+}
+.metric .m-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dark-mid); }
+.metric .m-val { font-family: var(--font-display); font-size: 1.5rem; color: var(--text-dark); margin: 0.2rem 0; }
+.metric .m-sub { font-size: 0.72rem; color: #9A9590; }
+
+.section-label {
+  font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.08em; color: var(--peacock); margin: 1.5rem 0 0.75rem;
+}
+
+.factor {
+  position: relative; overflow: hidden;
+  display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 1rem;
+  padding: 0.85rem 1rem; border: 1px solid var(--border-light);
+  border-radius: 10px; margin-bottom: 0.5rem; background: #fff;
+}
+/* animated impact bar behind the row */
+.factor::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+  width: var(--bar, 0%); opacity: 0.1; z-index: 0;
+  transition: width 0.9s cubic-bezier(0.22,1,0.36,1);
+}
+.factor.risk::before { background: var(--kumkum); }
+.factor.safe::before { background: var(--green); }
+.factor > * { position: relative; z-index: 1; }
+.factor .f-name { font-weight: 600; font-size: 0.92rem; }
+.factor .f-desc { font-size: 0.8rem; color: var(--text-dark-mid); }
+.factor .f-impact { font-weight: 700; font-size: 0.9rem; font-variant-numeric: tabular-nums; color: var(--text-dark-mid); }
+.factor.risk { border-left: 3px solid var(--kumkum); }
+.factor.safe { border-left: 3px solid var(--green); }
+.factor.risk .f-name { color: var(--kumkum); }
+.factor.safe .f-name { color: var(--green); }
+
+/* staggered reveal of result blocks */
+.r-block { opacity: 0; transform: translateY(16px); animation: rIn 0.6s ease forwards; }
+@keyframes rIn { to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .r-block { opacity: 1; transform: none; animation: none; }
+  .factor::before, .gauge-fill { transition: none; }
+}
+
+.suggestion {
+  padding: 1.25rem; border-radius: 12px; background: #EDF7F0;
+  border: 1px solid #CDE8D5;
+}
+.suggestion.none { background: #FDF6E3; border-color: #F0E2B8; }
+.suggestion .s-title { font-weight: 700; margin-bottom: 0.25rem; }
+.suggestion .s-change { font-size: 1.05rem; font-weight: 700; color: var(--text-dark); }
+.suggestion .s-risk { font-size: 0.85rem; color: var(--text-dark-mid); margin-top: 0.25rem; }
+
+.disclaimer {
+  margin-top: 2rem; padding: 1rem 1.25rem; border-radius: 10px;
+  background: var(--ivory-mid); font-size: 0.8rem; color: var(--text-dark-mid);
+}
+
+.error-box {
+  padding: 1.25rem; border-radius: 12px; background: #FBEAEA;
+  border: 1px solid #F0C9C9; color: var(--kumkum); font-size: 0.9rem;
+  margin-top: 1rem;
+}
+.error-box code { background: rgba(0,0,0,0.06); padding: 0.1rem 0.4rem; border-radius: 4px; font-size: 0.85rem; }
+
+@media (max-width: 760px) {
+  .form-grid { grid-template-columns: 1fr; gap: 2rem; }
+  .metric-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 420px) {
+  .metric-grid { grid-template-columns: 1fr; }
+  .factor { grid-template-columns: 1fr auto; }
+  .factor .f-desc { display: none; }
+}
+</style>
+</head>
+
+<body>
+
+<nav class="nav">
+  <div class="wrap">
+    <a href="/" class="nav-logo"><span class="nav-logo-mark">C</span> CreditLens</a>
+    <a href="/" class="nav-back">← Back to site</a>
+  </div>
+</nav>
+
+<section class="demo-hero">
+  <div class="wrap">
+    <h1>Try it yourself.</h1>
+    <p>Enter an applicant's details below. Get a risk score, the top factors behind it, and the smallest change that would flip the decision.</p>
+  </div>
+</section>
+
+<section class="form-section">
+  <div class="wrap">
+    <div class="form-grid">
+
+      <div class="field-group">
+        <h2>Financial</h2>
+        <div class="field">
+          <label for="income">Annual Income (₹)</label>
+          <input type="number" id="income" value="300000" min="10000" max="50000000" step="10000">
+        </div>
+        <div class="field">
+          <label for="credit">Loan Amount (₹)</label>
+          <input type="number" id="credit" value="500000" min="10000" max="50000000" step="10000">
+        </div>
+        <div class="field">
+          <label for="annuity">Monthly Repayment (₹)</label>
+          <input type="number" id="annuity" value="25000" min="1000" max="500000" step="1000">
+        </div>
+      </div>
+
+      <div class="field-group">
+        <h2>Personal</h2>
+        <div class="field">
+          <label for="age">Age (years)</label>
+          <div class="slider-row">
+            <input type="range" id="age" value="35" min="20" max="70" step="1">
+            <span class="slider-val" id="age-val">35</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="employment">Employment (years)</label>
+          <div class="slider-row">
+            <input type="range" id="employment" value="5" min="0" max="45" step="1">
+            <span class="slider-val" id="employment-val">5</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="goods">Goods Price (₹)</label>
+          <input type="number" id="goods" value="450000" min="10000" max="50000000" step="10000">
+        </div>
+      </div>
+
+      <div class="field-group">
+        <h2>Credit History</h2>
+        <div class="field">
+          <label for="ext2">External Score 1</label>
+          <div class="slider-row">
+            <input type="range" id="ext2" value="0.5" min="0" max="1" step="0.01">
+            <span class="slider-val" id="ext2-val">0.50</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="ext3">External Score 2</label>
+          <div class="slider-row">
+            <input type="range" id="ext3" value="0.5" min="0" max="1" step="0.01">
+            <span class="slider-val" id="ext3-val">0.50</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="bureau">Prior Bureau Loans</label>
+          <input type="number" id="bureau" value="1" min="0" max="50" step="1">
+        </div>
+        <div class="field">
+          <label for="overdue">Overdue Loans</label>
+          <input type="number" id="overdue" value="0" min="0" max="20" step="1">
+        </div>
+      </div>
+
+    </div>
+
+    <button class="assess-btn" id="assess">Assess Credit Risk →</button>
+
+    <div class="results" id="results"></div>
+  </div>
+</section>
+
+<script>
+// Live slider value display
+function bindSlider(id, fmt) {
+  const el = document.getElementById(id);
+  const out = document.getElementById(id + '-val');
+  const update = () => out.textContent = fmt ? fmt(el.value) : el.value;
+  el.addEventListener('input', update);
+  update();
+}
+bindSlider('age');
+bindSlider('employment');
+bindSlider('ext2', v => parseFloat(v).toFixed(2));
+bindSlider('ext3', v => parseFloat(v).toFixed(2));
+
+const pct = x => (x * 100).toFixed(1) + '%';
+const pct0 = x => Math.round(x * 100) + '%';
+
+const btn = document.getElementById('assess');
+const resultsEl = document.getElementById('results');
+
+btn.addEventListener('click', async () => {
+  btn.disabled = true;
+  btn.textContent = 'Assessing…';
+
+  const payload = {
+    income: +document.getElementById('income').value,
+    credit: +document.getElementById('credit').value,
+    annuity: +document.getElementById('annuity').value,
+    goods_price: +document.getElementById('goods').value,
+    age_years: +document.getElementById('age').value,
+    employment_years: +document.getElementById('employment').value,
+    ext2: +document.getElementById('ext2').value,
+    ext3: +document.getElementById('ext3').value,
+    bureau_loans: +document.getElementById('bureau').value,
+    bureau_overdue: +document.getElementById('overdue').value,
+  };
+
+  try {
+    const res = await fetch('/api/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: 'Request failed.' }));
+      resultsEl.innerHTML = `<div class="error-box">${err.detail || 'Something went wrong.'}</div>`;
+      resultsEl.classList.add('show');
+      return;
+    }
+
+    const d = await res.json();
+    render(d);
+  } catch (e) {
+    resultsEl.innerHTML = `<div class="error-box">Could not reach the server. Is it running?</div>`;
+    resultsEl.classList.add('show');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Assess Credit Risk →';
+  }
+});
+
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ease-out count-up helper
+function animateNumber(el, to, fmt, dur = 1000) {
+  if (reduced) { el.textContent = fmt(to); return; }
+  const start = performance.now();
+  (function tick(now) {
+    const p = Math.min((now - start) / dur, 1);
+    const eased = 1 - Math.pow(1 - p, 3);
+    el.textContent = fmt(to * eased);
+    if (p < 1) requestAnimationFrame(tick);
+  })(start);
+}
+
+// semicircle gauge geometry (radius 54, half-circle length ≈ π·r)
+const GAUGE_R = 54;
+const GAUGE_LEN = Math.PI * GAUGE_R;
+
+function render(d) {
+  const decisionShort = d.decision_label.split('—')[0].trim();
+  const maxImpact = Math.max(...d.top_factors.map(f => f.impact), 0.0001);
+
+  const factors = d.top_factors.map((f, i) => {
+    const cls = f.direction === 'risk' ? 'risk' : 'safe';
+    const arrow = f.direction === 'risk' ? '↑' : '↓';
+    const desc = f.direction === 'risk' ? 'Increases risk' : 'Decreases risk';
+    const barPct = Math.round((f.impact / maxImpact) * 100);
+    return `<div class="factor ${cls} r-block" style="animation-delay:${0.25 + i * 0.07}s" data-bar="${barPct}">
+      <span class="f-name">${arrow} ${f.feature}</span>
+      <span class="f-desc">${desc}</span>
+      <span class="f-impact">${f.impact.toFixed(4)}</span>
+    </div>`;
+  }).join('');
+
+  let suggestion;
+  if (d.counterfactual) {
+    const cf = d.counterfactual;
+    suggestion = `<div class="suggestion">
+      <div class="s-title">Suggested change</div>
+      <div class="s-change">${cf.change}</div>
+      <div class="s-risk">Risk: ${pct(cf.original_risk)} → ${pct(cf.new_risk)}</div>
+    </div>`;
+  } else {
+    suggestion = `<div class="suggestion none">${d.counterfactual_msg}</div>`;
+  }
+
+  resultsEl.innerHTML = `
+    <div class="risk-card ${d.decision_class} r-block">
+      <div class="gauge ${d.decision_class}">
+        <svg viewBox="0 0 120 72">
+          <path class="gauge-track" d="M 6 60 A ${GAUGE_R} ${GAUGE_R} 0 0 1 114 60"/>
+          <path class="gauge-fill" id="gaugeFill" d="M 6 60 A ${GAUGE_R} ${GAUGE_R} 0 0 1 114 60"
+                stroke-dasharray="${GAUGE_LEN}" stroke-dashoffset="${GAUGE_LEN}"/>
+        </svg>
+        <div class="gauge-num" id="gaugeNum">0%</div>
+        <div class="gauge-cap">default risk</div>
+      </div>
+      <div class="rc-body">
+        <div class="decision">${d.decision_label}</div>
+        <div class="sub">Thin-file: <strong>${d.thin_file ? 'Yes' : 'No'}</strong> · ${d.bureau_loans} prior bureau loans</div>
+      </div>
+    </div>
+
+    <div class="metric-grid r-block" style="animation-delay:0.1s">
+      <div class="metric">
+        <div class="m-label">Default Prob.</div>
+        <div class="m-val" id="mProb">0%</div>
+        <div class="m-sub">model output</div>
+      </div>
+      <div class="metric">
+        <div class="m-label">Decision</div>
+        <div class="m-val" style="font-size:1.1rem;">${decisionShort}</div>
+        <div class="m-sub">threshold 50%</div>
+      </div>
+      <div class="metric">
+        <div class="m-label">Thin-File</div>
+        <div class="m-val">${d.thin_file ? 'Yes' : 'No'}</div>
+        <div class="m-sub">${d.bureau_loans} prior loans</div>
+      </div>
+      <div class="metric">
+        <div class="m-label">Payment/Income</div>
+        <div class="m-val" id="mBurden">0%</div>
+        <div class="m-sub">monthly</div>
+      </div>
+    </div>
+
+    <div class="section-label r-block" style="animation-delay:0.2s">Top Risk Factors</div>
+    ${factors}
+
+    <div class="section-label r-block" style="animation-delay:${0.3 + d.top_factors.length * 0.07}s">Actionable Suggestion</div>
+    <div class="r-block" style="animation-delay:${0.35 + d.top_factors.length * 0.07}s">${suggestion}</div>
+
+    <div class="disclaimer r-block" style="animation-delay:${0.45 + d.top_factors.length * 0.07}s">
+      Demo only — trained on the Home Credit public dataset. Not a production lending system. External scores are simulated via sliders.
+    </div>
+  `;
+  resultsEl.classList.add('show');
+  resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  // kick off animations after paint
+  requestAnimationFrame(() => {
+    // gauge sweep: fill proportion of the half-circle
+    const fill = document.getElementById('gaugeFill');
+    fill.style.strokeDashoffset = GAUGE_LEN * (1 - d.probability);
+    // count-ups
+    animateNumber(document.getElementById('gaugeNum'), d.probability, v => (v * 100).toFixed(1) + '%');
+    animateNumber(document.getElementById('mProb'), d.probability, v => (v * 100).toFixed(1) + '%');
+    animateNumber(document.getElementById('mBurden'), d.payment_income, v => Math.round(v * 100) + '%');
+    // factor bars
+    document.querySelectorAll('.factor').forEach(el => {
+      el.style.setProperty('--bar', el.dataset.bar + '%');
+    });
+  });
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,15 @@
+data/raw/
+data/processed/
+models/*.joblib
+__pycache__/
+.venv/
+.ipynb_checkpoints/
+.env
+
+# node / leftover three.js install (site uses CDN now)
+node_modules/
+static/vendor/
+
+# caches
+.pytest_cache/
+*.pyc

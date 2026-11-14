@@ -1,0 +1,43 @@
+{
+  "rows": 307511,
+  "columns": 131,
+  "target_positive_rate": 0.0807,
+  "thin_file_share": 0.1062,
+  "thin_file_default_rate": 0.0927,
+  "non_thin_default_rate": 0.0793,
+  "top_missing_rates": {
+    "COMMONAREA_MEDI": 0.6987,
+    "COMMONAREA_AVG": 0.6987,
+    "COMMONAREA_MODE": 0.6987,
+    "NONLIVINGAPARTMENTS_MODE": 0.6943,
+    "NONLIVINGAPARTMENTS_MEDI": 0.6943,
+    "NONLIVINGAPARTMENTS_AVG": 0.6943,
+    "FONDKAPREMONT_MODE": 0.6839,
+    "LIVINGAPARTMENTS_MODE": 0.6835,
+    "LIVINGAPARTMENTS_MEDI": 0.6835,
+    "LIVINGAPARTMENTS_AVG": 0.6835,
+    "FLOORSMIN_MODE": 0.6785,
+    "FLOORSMIN_AVG": 0.6785,
+    "FLOORSMIN_MEDI": 0.6785,
+    "YEARS_BUILD_AVG": 0.665,
+    "YEARS_BUILD_MEDI": 0.665
+  },
+  "top_univariate_auc": {
+    "EXT_SOURCE_2": 0.6559,
+    "EXT_SOURCE_3": 0.6493,
+    "DAYS_BIRTH": 0.583,
+    "EXT_SOURCE_1": 0.582,
+    "bureau_debt_to_credit": 0.5799,
+    "prev_refusal_rate": 0.5598,
+    "DAYS_LAST_PHONE_CHANGE": 0.5569,
+    "prev_refused_count": 0.5561,
+    "DAYS_ID_PUBLISH": 0.5557,
+    "bureau_active_count": 0.5548,
+    "REGION_RATING_CLIENT_W_CITY": 0.5492,
+    "REGION_RATING_CLIENT": 0.5481,
+    "DAYS_REGISTRATION": 0.5426,
+    "REG_CITY_NOT_WORK_CITY": 0.5394,
+    "FLAG_DOCUMENT_3": 0.5369
+  },
+  "leakage_flags": []
+}
