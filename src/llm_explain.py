@@ -60,7 +60,7 @@ def _template_explanation(data: dict) -> str:
     risk_factors = [f for f in data["top_factors"] if f["direction"] == "risk"][:2]
     safe_factors = [f for f in data["top_factors"] if f["direction"] == "safe"][:2]
 
-    parts = [f"The model estimates a {prob:.0%} default probability ({decision.lower()})."]
+    parts = [f"The model estimates a {prob:.1%} default probability ({decision.lower()})."]
 
     if risk_factors:
         names = " and ".join(friendly_name(f["feature"]) for f in risk_factors)

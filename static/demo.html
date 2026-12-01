@@ -502,12 +502,12 @@ function render(d) {
       <div class="metric">
         <div class="m-label">Default Prob.</div>
         <div class="m-val" id="mProb">0%</div>
-        <div class="m-sub">model output</div>
+        <div class="m-sub">calibrated</div>
       </div>
       <div class="metric">
         <div class="m-label">Decision</div>
         <div class="m-val" style="font-size:1.1rem;">${decisionShort}</div>
-        <div class="m-sub">threshold 50%</div>
+        <div class="m-sub">approve &lt; ${pct(d.cutoffs.approve_below)} · decline ≥ ${pct(d.cutoffs.decline_at)}</div>
       </div>
       <div class="metric">
         <div class="m-label">Thin-File</div>

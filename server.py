@@ -18,6 +18,7 @@ import json
 from pathlib import Path
 
 import joblib
+import numpy as np
 import pandas as pd
 import shap
 from fastapi import FastAPI, HTTPException
@@ -28,7 +29,10 @@ from pydantic import BaseModel
 # ── Paths ──────────────────────────────────────────────────────────────────────
 ROOT = Path(__file__).parent
 STATIC = ROOT / "static"
-MODEL_PATH = ROOT / "models" / "lightgbm.joblib"
+# Scores come from the isotonic-calibrated model (src/calibrate.py), so the
+# probability shown in the demo is an actual estimate of default likelihood.
+MODEL_PATH = ROOT / "models" / "lightgbm_calibrated.joblib"
+CUTOFFS_PATH = ROOT / "models" / "cutoffs.json"
 METRICS_PATH = ROOT / "models" / "metrics.json"
 FAIRNESS_PATH = ROOT / "reports" / "fairness.json"
 
@@ -38,6 +42,11 @@ ACTIONABLE_FEATURES = [
     "AMT_ANNUITY",
     "AMT_GOODS_PRICE",
 ]
+
+# Fallback decision cutoffs (calibrated default probability) for when
+# models/cutoffs.json is missing. src/calibrate.py writes the real ones from the
+# training default rate: approve below it, decline at twice it or more.
+DEFAULT_CUTOFFS = {"approve_below": 0.08, "decline_at": 0.16, "source": "default"}
 
 # The features the demo form actually collects. We rank explanations among these
 # so the "why" references what the applicant entered, not internal columns left at 0.
@@ -49,25 +58,65 @@ INPUT_FEATURES = [
 
 # ── Load model once at startup (if present) ─────────────────────────────────────
 _model = None
-_explainer = None
+_explainers = None
 _feature_names = None
+_cutoffs = None
+
+
+def _fold_estimators(model):
+    """The LightGBM models inside a CalibratedClassifierCV (one per CV fold)."""
+    out = []
+    for cc in model.calibrated_classifiers_:
+        est = getattr(cc, "estimator", None)  # sklearn >= 1.2
+        if est is None:
+            est = cc.base_estimator
+        out.append(est)
+    return out
+
+
+def _load_cutoffs():
+    if CUTOFFS_PATH.exists():
+        c = json.loads(CUTOFFS_PATH.read_text())
+        return {"approve_below": float(c["approve_below"]),
+                "decline_at": float(c["decline_at"]),
+                "source": "models/cutoffs.json"}
+    return dict(DEFAULT_CUTOFFS)
 
 
 def _load():
-    """Lazy-load model + SHAP explainer. Returns False if model file is missing."""
-    global _model, _explainer, _feature_names
+    """Lazy-load model + SHAP explainers. Returns False if model file is missing."""
+    global _model, _explainers, _feature_names, _cutoffs
     if _model is not None:
         return True
     if not MODEL_PATH.exists():
         return False
     _model = joblib.load(MODEL_PATH)
-    _explainer = shap.TreeExplainer(_model)
+    folds = _fold_estimators(_model)
+    # TreeExplainer can't read the calibration wrapper, so we explain the fold
+    # LightGBM models it averages. Isotonic calibration is monotonic, so the
+    # direction and ranking of factors carry over to the calibrated score.
+    _explainers = [shap.TreeExplainer(est) for est in folds]
     _feature_names = (
         list(_model.feature_names_in_)
         if hasattr(_model, "feature_names_in_")
-        else list(_model.booster_.feature_name())
+        else list(folds[0].booster_.feature_name())
     )
+    _cutoffs = _load_cutoffs()
     return True
+
+
+def _shap_row(X):
+    """SHAP values for one row, averaged over the fold models (log-odds units)."""
+    vals = []
+    for ex in _explainers:
+        sv = ex.shap_values(X)
+        if isinstance(sv, list):
+            sv = sv[1]
+        sv = np.asarray(sv)
+        if sv.ndim == 3:  # (rows, features, classes) in some shap versions
+            sv = sv[:, :, 1]
+        vals.append(sv[0])
+    return np.mean(vals, axis=0)
 
 
 # ── Prediction helpers (identical logic to the old Streamlit app) ────────────────
@@ -90,10 +139,11 @@ def _top_reasons(shap_values, feature_names, k=5, restrict=None):
     return reasons
 
 
-def _find_counterfactual(model, X_row, threshold=0.5):
+def _find_counterfactual(model, X_row, threshold):
+    """Smallest single change that brings the applicant into the approve band."""
     base_prob = model.predict_proba(X_row)[0, 1]
     if base_prob < threshold:
-        return None, "Applicant is already below the risk threshold."
+        return None, "Applicant is already in the low-risk band."
     best = None
     for feat in ACTIONABLE_FEATURES:
         if feat not in X_row.columns:
@@ -123,7 +173,7 @@ def _find_counterfactual(model, X_row, threshold=0.5):
                 break
     if best:
         return best, None
-    return None, "No single feature change within 50% can reduce risk below threshold."
+    return None, "No single feature change within 50% brings risk into the low-risk band."
 
 
 # ── Request schema ───────────────────────────────────────────────────────────────
@@ -176,6 +226,8 @@ def drift():
 def meta():
     """Model + fairness headline numbers for the demo page."""
     out = {"model_ready": _load()}
+    if out["model_ready"]:
+        out["cutoffs"] = _cutoffs
     if METRICS_PATH.exists():
         m = json.loads(METRICS_PATH.read_text())
         out["metrics"] = m
@@ -192,8 +244,9 @@ def predict(a: Applicant):
             detail="Model not found. Run: python -m src.train --data data/raw --out models/",
         )
 
-    # Build full feature vector (zeros for everything the form doesn't set)
-    row = {f: 0.0 for f in _feature_names}
+    # Build full feature vector. Everything the form doesn't collect is missing
+    # (NaN), which LightGBM handles natively, rather than a made-up 0.
+    row = {f: np.nan for f in _feature_names}
     row.update({
         "AMT_INCOME_TOTAL": a.income,
         "AMT_CREDIT": a.credit,
@@ -211,9 +264,10 @@ def predict(a: Applicant):
 
     prob = float(_model.predict_proba(X)[0, 1])
 
-    if prob < 0.3:
+    approve_below, decline_at = _cutoffs["approve_below"], _cutoffs["decline_at"]
+    if prob < approve_below:
         decision_class, decision_label = "g", "Low risk — Approve"
-    elif prob < 0.5:
+    elif prob < decline_at:
         decision_class, decision_label = "y", "Borderline — Review"
     else:
         decision_class, decision_label = "r", "High risk — Decline"
@@ -222,17 +276,15 @@ def predict(a: Applicant):
     burden = a.annuity / max(a.income / 12, 1)
 
     # SHAP
-    sv = _explainer.shap_values(X)
-    if isinstance(sv, list):
-        sv = sv[1]
-    top_factors = _top_reasons(sv[0], _feature_names, restrict=INPUT_FEATURES)
+    top_factors = _top_reasons(_shap_row(X), _feature_names, restrict=INPUT_FEATURES)
 
-    cf, msg = _find_counterfactual(_model, X)
+    cf, msg = _find_counterfactual(_model, X, threshold=approve_below)
 
     result = {
         "probability": prob,
         "decision_class": decision_class,
         "decision_label": decision_label,
+        "cutoffs": _cutoffs,
         "thin_file": thin_file,
         "bureau_loans": a.bureau_loans,
         "payment_income": burden,
