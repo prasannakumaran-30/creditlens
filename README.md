@@ -84,6 +84,15 @@ Open `/` for the landing page, `/demo` for the interactive risk assessment, and
 Optional: set `GEMINI_API_KEY` to get LLM-written explanations instead of the
 template ones. Without a key, the demo uses the template (no setup needed).
 
+## Tests
+
+```
+pip install -r requirements-ci.txt
+pytest
+```
+
+The suite checks PSI drift scoring, ECE, the counterfactual search, and runs `/api/predict` end to end against a tiny LightGBM trained on synthetic data, so it needs no Kaggle download. GitHub Actions runs it on every push and pull request.
+
 ## Limitations
 
 - Public dataset only — Home Credit Kaggle data, not a real lender.
@@ -107,5 +116,5 @@ thin-file-credit-risk/
 │   ├── explain.py  llm_explain.py  fairness.py  drift.py
 ├── static/
 │   ├── index.html  demo.html  monitor.html
-└── tests/
+└── tests/                 # pytest suite (runs in GitHub Actions)
 ```
