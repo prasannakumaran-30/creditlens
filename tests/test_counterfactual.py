@@ -24,7 +24,7 @@ def row(income=100_000.0, credit=240_000.0, **extra):
 
 
 def test_server_picks_the_smallest_change():
-    cf, msg = server._find_counterfactual(RatioModel(), row())
+    cf, msg = server._find_counterfactual(RatioModel(), row(), threshold=0.5)
     assert msg is None
     assert cf["change"] == "Decrease Amt Credit by 20%"
     assert cf["pct"] == 20
@@ -34,19 +34,19 @@ def test_server_picks_the_smallest_change():
 
 def test_server_ignores_features_the_model_does_not_respond_to():
     # Annuity is actionable but doesn't move this model; the answer must not change.
-    cf, _ = server._find_counterfactual(RatioModel(), row(AMT_ANNUITY=20_000.0))
+    cf, _ = server._find_counterfactual(RatioModel(), row(AMT_ANNUITY=20_000.0), threshold=0.5)
     assert cf["change"] == "Decrease Amt Credit by 20%"
 
 
 def test_server_low_risk_applicant_needs_no_change():
-    cf, msg = server._find_counterfactual(RatioModel(), row(credit=100_000.0))
+    cf, msg = server._find_counterfactual(RatioModel(), row(credit=100_000.0), threshold=0.5)
     assert cf is None
-    assert "already below" in msg
+    assert "already in the low-risk band" in msg
 
 
 def test_server_reports_when_no_single_change_is_enough():
     # Risk is capped at 1.0 (credit 10x income), so no change of 50% or less helps.
-    cf, msg = server._find_counterfactual(RatioModel(), row(credit=1_000_000.0))
+    cf, msg = server._find_counterfactual(RatioModel(), row(credit=1_000_000.0), threshold=0.5)
     assert cf is None
     assert "No single feature change" in msg
 
@@ -58,7 +58,7 @@ def test_server_skips_zero_and_missing_values():
             p = np.clip(0.6 * 100_000 / X["AMT_INCOME_TOTAL"].to_numpy(), 0, 1)
             return np.column_stack([1 - p, p])
 
-    cf, _ = server._find_counterfactual(IncomeOnly(), row(credit=np.nan))
+    cf, _ = server._find_counterfactual(IncomeOnly(), row(credit=np.nan), threshold=0.5)
     assert cf["change"] == "Increase Amt Income Total by 25%"
 
 
@@ -71,3 +71,9 @@ def test_report_version_matches_server():
     assert find_counterfactual(RatioModel(), X, idx=1) == {
         "message": "Applicant is already below the risk threshold."
     }
+
+
+def test_server_uses_the_threshold_it_is_given():
+    # A stricter approve cutoff (0.4) needs a bigger cut: 240k * 0.65 / 400k = 0.39.
+    cf, _ = server._find_counterfactual(RatioModel(), row(), threshold=0.4)
+    assert cf["change"] == "Decrease Amt Credit by 35%"
