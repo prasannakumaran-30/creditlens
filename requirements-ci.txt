@@ -1,5 +1,5 @@
 # Minimal dependencies for running the test suite in CI.
-# Leaves out torch, streamlit and google-generativeai, which the tests don't need.
+# Leaves out torch and google-generativeai, which the tests don't need.
 numpy>=1.24
 pandas>=2.0
 scikit-learn>=1.3
