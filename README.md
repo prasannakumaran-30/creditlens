@@ -30,8 +30,12 @@ Hold-out test set (61,503 applicants), stratified split.
   `class_weight="balanced"` training. Isotonic calibration cut **Expected
   Calibration Error from 0.307 to 0.0019** and Brier score from 0.180 to 0.067,
   so a predicted "30%" now means a real 30%.
-- **Fairness.** Equal-opportunity threshold mitigation cut the false-negative-rate
-  gap across gender groups from **6.3pp to 0.57pp**.
+- **Fairness.** At the default threshold, the false-negative-rate (FNR) gap between
+  women and men is **{FNR_BEFORE}pp** (95% CI {CI_BEFORE}). Equal-opportunity
+  thresholds, fit on one half of the test set and scored on the other, bring it to
+  **{FNR_AFTER}pp** (95% CI {CI_AFTER}). Scored on the rows they were tuned on, the
+  same thresholds would show {FNR_INSAMPLE}pp, which is why tuning and reporting
+  use separate rows.
 
 ## What's in it
 
@@ -41,7 +45,9 @@ Hold-out test set (61,503 applicants), stratified split.
   turns the SHAP output into an adverse-action-style explanation.
 - **Counterfactuals** — the smallest realistic change that would flip a decline.
 - **Probability calibration** — isotonic regression + reliability diagram.
-- **Fairness audit** — approval-rate, TPR, FPR, and FNR gaps, with mitigation.
+- **Fairness audit** — approval-rate, TPR, FPR, and FNR gaps by gender, with
+  equal-opportunity mitigation tuned and evaluated on separate halves of the
+  test set, and bootstrap confidence intervals on the gap.
 - **Drift monitoring** — Population Stability Index (PSI) per feature, on a live page.
 - **Web app** — a product landing page, an interactive demo, and a drift monitor,
   all served by one FastAPI server.
@@ -55,7 +61,7 @@ data/raw  →  src/data.py        load, join bureau/previous/payment tables, eng
           →  src/train_dl.py    PyTorch tabular NN, compared to LightGBM
           →  src/explain.py     SHAP values + counterfactuals
           →  src/llm_explain.py plain-English explanations (Gemini / template)
-          →  src/fairness.py    group metrics + gap report
+          →  src/fairness.py    group metrics, gap report, threshold mitigation
           →  src/drift.py       PSI drift report
           →  server.py          FastAPI: / , /demo , /monitor , /api/predict , /api/drift
           →  static/            index.html (landing), demo.html, monitor.html
@@ -73,6 +79,10 @@ python -m src.train     --data data/raw --out models
 python -m src.calibrate --data data/raw --out models
 python -m src.train_dl  --data data/raw --out reports
 python -m src.drift     --data data/raw --out reports
+python -m src.fairness  --model models/lightgbm.joblib --data data/raw --out reports
+
+# tests (synthetic data, no download needed)
+python -m pytest tests
 
 # 3. run the app  →  http://localhost:8000
 python server.py
@@ -88,24 +98,27 @@ template ones. Without a key, the demo uses the template (no setup needed).
 
 - Public dataset only — Home Credit Kaggle data, not a real lender.
 - External scores (`EXT_SOURCE`) dominate model power.
-- Gender is the only protected attribute audited.
+- Gender is the only protected attribute audited, and the few applicants recorded
+  as `XNA` are excluded from it.
+- Mitigation uses gender at decision time (a separate threshold per group), which
+  may not be permitted in every lending jurisdiction.
 - Counterfactuals are limited to four actionable features and a 50% change cap.
 
 ## Repo layout
 
 ```
-thin-file-credit-risk/
+creditlens/
 ├── README.md
 ├── requirements.txt
 ├── server.py              # FastAPI app (one port serves everything)
 ├── run.bat / run.sh
 ├── data/                  # raw data (gitignored — download from Kaggle)
 ├── models/                # saved model artifacts (gitignored)
-├── reports/               # metrics, calibration + drift plots
+├── reports/               # metrics, calibration, fairness + drift reports
 ├── src/
 │   ├── data.py  train.py  calibrate.py  train_dl.py
 │   ├── explain.py  llm_explain.py  fairness.py  drift.py
 ├── static/
 │   ├── index.html  demo.html  monitor.html
-└── tests/
+└── tests/                 # pytest, runs on synthetic data
 ```
