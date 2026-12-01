@@ -30,12 +30,14 @@ Hold-out test set (61,503 applicants), stratified split.
   `class_weight="balanced"` training. Isotonic calibration cut **Expected
   Calibration Error from 0.307 to 0.0019** and Brier score from 0.180 to 0.067,
   so a predicted "30%" now means a real 30%.
-- **Fairness.** At the default threshold, the false-negative-rate (FNR) gap between
-  women and men is **{FNR_BEFORE}pp** (95% CI {CI_BEFORE}). Equal-opportunity
-  thresholds, fit on one half of the test set and scored on the other, bring it to
-  **{FNR_AFTER}pp** (95% CI {CI_AFTER}). Scored on the rows they were tuned on, the
-  same thresholds would show {FNR_INSAMPLE}pp, which is why tuning and reporting
-  use separate rows.
+- **Fairness.** At the default threshold the model misses more defaulters among
+  women than men: the false-negative-rate (FNR) gap is **5.6pp** (95% CI 1.9 to
+  9.2pp), and approval rates differ by 7.4pp. Equal-opportunity thresholds, fit on
+  one half of the test set and scored on the other, bring the FNR gap to **1.2pp**
+  (95% CI -4.9 to +2.5pp, not distinguishable from zero) and the approval gap to
+  0.9pp, with overall approval moving only from 70.1% to 69.9%. Scored on the rows
+  they were tuned on, the same thresholds would show 0.26pp, which is why tuning
+  and reporting use separate rows.
 
 ## What's in it
 
