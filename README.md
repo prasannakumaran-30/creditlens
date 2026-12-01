@@ -83,9 +83,6 @@ python -m src.train_dl  --data data/raw --out reports
 python -m src.drift     --data data/raw --out reports
 python -m src.fairness  --model models/lightgbm.joblib --data data/raw --out reports
 
-# tests (synthetic data, no download needed)
-python -m pytest tests
-
 # 3. run the app  →  http://localhost:8000
 python server.py
 ```
@@ -93,8 +90,25 @@ python server.py
 Open `/` for the landing page, `/demo` for the interactive risk assessment, and
 `/monitor` for the drift dashboard.
 
+The demo scores applicants with the calibrated model
+(`models/lightgbm_calibrated.joblib`), so the probability it shows is an estimate
+of default likelihood. `src/calibrate.py` also writes `models/cutoffs.json`:
+approve below the training default rate (8.1%), decline at twice it or more
+(16.2%), review in between. On the held-out test set that approves 66.8% of
+applicants (3.5% of whom default), reviews 19.8% (11.4% default) and declines
+13.5% (26.1% default). Fields the form doesn't collect are passed to the model as missing, not 0.
+
 Optional: set `GEMINI_API_KEY` to get LLM-written explanations instead of the
 template ones. Without a key, the demo uses the template (no setup needed).
+
+## Tests
+
+```
+pip install -r requirements-ci.txt
+pytest
+```
+
+The suite checks PSI drift scoring, ECE, the counterfactual search, the fairness protocol (thresholds fit on one half of the hold-out set, scored on the other), and runs `/api/predict` end to end against a tiny LightGBM trained on synthetic data, so it needs no Kaggle download. GitHub Actions runs it on every push and pull request.
 
 ## Limitations
 
@@ -122,5 +136,5 @@ creditlens/
 │   ├── explain.py  llm_explain.py  fairness.py  drift.py
 ├── static/
 │   ├── index.html  demo.html  monitor.html
-└── tests/                 # pytest, runs on synthetic data
+└── tests/                 # pytest suite on synthetic data (runs in GitHub Actions)
 ```
