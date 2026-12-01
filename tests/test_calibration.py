@@ -34,3 +34,25 @@ def test_random_scores_on_calibrated_data_are_close_to_zero():
     p = rng.uniform(size=200_000)
     y = rng.uniform(size=p.size) < p
     assert ece(y, p) < 0.01
+
+
+def test_decision_cutoffs_scale_with_training_default_rate():
+    from src.calibrate import decision_cutoffs
+
+    c = decision_cutoffs([1] * 8 + [0] * 92)  # 8% default rate
+    assert c["train_default_rate"] == 0.08
+    assert c["approve_below"] == 0.08
+    assert c["decline_at"] == 0.16
+
+
+def test_band_report_splits_applicants_by_cutoff():
+    from src.calibrate import band_report
+
+    cutoffs = {"approve_below": 0.1, "decline_at": 0.2}
+    y_prob = [0.05, 0.05, 0.15, 0.25]
+    y_true = [0, 1, 0, 1]
+    r = band_report(y_true, y_prob, cutoffs)
+    assert r["approve"] == {"share": 0.5, "default_rate": 0.5}
+    assert r["review"] == {"share": 0.25, "default_rate": 0.0}
+    assert r["decline"] == {"share": 0.25, "default_rate": 1.0}
+    assert band_report([0], [0.05], cutoffs)["decline"]["default_rate"] is None
