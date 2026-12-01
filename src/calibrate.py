@@ -10,7 +10,9 @@ What this does:
   1. Reproduces the train/test split.
   2. Trains LightGBM, then wraps it in isotonic calibration (fit by CV on train).
   3. Measures Brier score and Expected Calibration Error (ECE) before vs after.
-  4. Saves a reliability diagram (reports/calibration.png) and the numbers
+  4. Sets the demo's decision cutoffs from the training default rate and saves
+     them to models/cutoffs.json (the test set is only used to report them).
+  5. Saves a reliability diagram (reports/calibration.png) and the numbers
      (reports/calibration.json), plus the calibrated model.
 
 Run:
@@ -44,6 +46,43 @@ def expected_calibration_error(y_true, y_prob, n_bins=10):
             acc = y_true[mask].mean()
             ece += (mask.sum() / len(y_prob)) * abs(acc - conf)
     return float(ece)
+
+
+# Decision policy, in calibrated default probability, relative to the average
+# default rate in the training data: approve applicants below the average,
+# decline at twice the average or more, and send the rest to manual review.
+APPROVE_BELOW_X_BASE = 1.0
+DECLINE_AT_X_BASE = 2.0
+
+
+def decision_cutoffs(y_train):
+    """Cutoffs derived from training labels only, so the test set stays untouched."""
+    base = float(np.mean(y_train))
+    return {
+        "approve_below": round(APPROVE_BELOW_X_BASE * base, 4),
+        "decline_at": round(DECLINE_AT_X_BASE * base, 4),
+        "train_default_rate": round(base, 4),
+        "rule": f"approve < {APPROVE_BELOW_X_BASE:g}x training default rate, "
+                f"decline >= {DECLINE_AT_X_BASE:g}x",
+    }
+
+
+def band_report(y_true, y_prob, cutoffs):
+    """Share of applicants and observed default rate in each decision band."""
+    y_true = np.asarray(y_true)
+    y_prob = np.asarray(y_prob)
+    bands = {
+        "approve": y_prob < cutoffs["approve_below"],
+        "review": (y_prob >= cutoffs["approve_below"]) & (y_prob < cutoffs["decline_at"]),
+        "decline": y_prob >= cutoffs["decline_at"],
+    }
+    out = {}
+    for name, mask in bands.items():
+        out[name] = {
+            "share": round(float(mask.mean()), 4),
+            "default_rate": round(float(y_true[mask].mean()), 4) if mask.any() else None,
+        }
+    return out
 
 
 def reliability_plot(y_true, prob_uncal, prob_cal, path):
@@ -103,13 +142,18 @@ def main(data_dir: str, out_dir: str):
         "method": "isotonic (5-fold CV)",
     }
 
+    cutoffs = decision_cutoffs(y_train)
+    metrics["cutoffs"] = cutoffs
+    metrics["test_bands"] = band_report(y_test, prob_cal, cutoffs)
+
     reliability_plot(y_test, prob_uncal, prob_cal, reports / "calibration.png")
     (reports / "calibration.json").write_text(json.dumps(metrics, indent=2))
     joblib.dump(calibrated, out_dir / "lightgbm_calibrated.joblib")
+    (out_dir / "cutoffs.json").write_text(json.dumps(cutoffs, indent=2))
 
     print(json.dumps(metrics, indent=2))
     print(f"\nSaved reports/calibration.png, reports/calibration.json, "
-          f"{out_dir}/lightgbm_calibrated.joblib")
+          f"{out_dir}/lightgbm_calibrated.joblib, {out_dir}/cutoffs.json")
 
 
 if __name__ == "__main__":

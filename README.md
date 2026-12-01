@@ -81,6 +81,12 @@ python server.py
 Open `/` for the landing page, `/demo` for the interactive risk assessment, and
 `/monitor` for the drift dashboard.
 
+The demo scores applicants with the calibrated model
+(`models/lightgbm_calibrated.joblib`), so the probability it shows is an estimate
+of default likelihood. `src/calibrate.py` also writes `models/cutoffs.json`:
+approve below the training default rate, decline at twice it or more, review in
+between. Fields the form doesn't collect are passed to the model as missing, not 0.
+
 Optional: set `GEMINI_API_KEY` to get LLM-written explanations instead of the
 template ones. Without a key, the demo uses the template (no setup needed).
 
