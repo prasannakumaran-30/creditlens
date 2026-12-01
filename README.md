@@ -84,8 +84,10 @@ Open `/` for the landing page, `/demo` for the interactive risk assessment, and
 The demo scores applicants with the calibrated model
 (`models/lightgbm_calibrated.joblib`), so the probability it shows is an estimate
 of default likelihood. `src/calibrate.py` also writes `models/cutoffs.json`:
-approve below the training default rate, decline at twice it or more, review in
-between. Fields the form doesn't collect are passed to the model as missing, not 0.
+approve below the training default rate (8.1%), decline at twice it or more
+(16.2%), review in between. On the held-out test set that approves 66.8% of
+applicants (3.5% of whom default), reviews 19.8% (11.4% default) and declines
+13.5% (26.1% default). Fields the form doesn't collect are passed to the model as missing, not 0.
 
 Optional: set `GEMINI_API_KEY` to get LLM-written explanations instead of the
 template ones. Without a key, the demo uses the template (no setup needed).

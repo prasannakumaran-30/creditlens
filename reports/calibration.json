@@ -7,5 +7,25 @@
     "brier": 0.0666,
     "ece": 0.0019
   },
-  "method": "isotonic (5-fold CV)"
+  "method": "isotonic (5-fold CV)",
+  "cutoffs": {
+    "approve_below": 0.0807,
+    "decline_at": 0.1615,
+    "train_default_rate": 0.0807,
+    "rule": "approve < 1x training default rate, decline >= 2x"
+  },
+  "test_bands": {
+    "approve": {
+      "share": 0.6675,
+      "default_rate": 0.0345
+    },
+    "review": {
+      "share": 0.1978,
+      "default_rate": 0.1143
+    },
+    "decline": {
+      "share": 0.1346,
+      "default_rate": 0.2607
+    }
+  }
 }
