@@ -138,3 +138,7 @@ creditlens/
 │   ├── index.html  demo.html  monitor.html
 └── tests/                 # pytest suite on synthetic data (runs in GitHub Actions)
 ```
+
+## Acknowledgments
+
+Portions of the code in this repository were written with the assistance of an AI code generation tool.
