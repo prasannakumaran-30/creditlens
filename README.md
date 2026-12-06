@@ -4,6 +4,10 @@ Predicts default risk for applicants with little or no credit history, explains
 every decision, audits itself for bias, and monitors for data drift. Trained on
 the public Home Credit dataset (307,511 applicants, 8.07% default rate).
 
+<a href="docs/media/demo.mp4"><img src="docs/media/demo.gif" alt="CreditLens tour: the landing page, the applicant demo moving from low to high risk, calibration, fairness and drift sections" width="800"></a>
+
+*21-second tour. [Full video with sound](docs/media/demo.mp4).*
+
 > Not a production lending system. Built on public Kaggle data to demonstrate the
 > full ML lifecycle — modeling, calibration, explainability, fairness, and monitoring.
 
