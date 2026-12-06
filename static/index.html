@@ -2,1413 +2,491 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CreditLens — Fairer Credit, Explained</title>
-<meta name="description" content="Explainable credit risk scoring for thin-file borrowers. Predict, explain, and audit lending decisions.">
-
-<!-- Fonts -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CreditLens</title>
 <style>
-/* ════════════════════════════════════════════════════════════════════
-   CSS VARIABLES — Karnataka Silk palette
-   ════════════════════════════════════════════════════════════════════ */
-:root {
-  --peacock:        #0A6C74;
-  --peacock-deep:   #064E54;
-  --peacock-light:  #0E8B95;
-  --ivory:          #FAF7F2;
-  --ivory-mid:      #F0EBE3;
-  --turmeric:       #D4A017;
-  --turmeric-light: #E8B93A;
-  --kumkum:         #C53030;
-  --charcoal:       #0F0F0F;
-  --charcoal-mid:   #1A1A1A;
-  --charcoal-light: #2A2A2A;
-  --text-light:     #E8E4DD;
-  --text-muted:     #9A9590;
-  --text-dark:      #1A1715;
-  --text-dark-mid:  #4A4540;
-  --border-dark:    #2A2A2A;
-  --border-light:   #E0DBD3;
+/*
+VOICE: slow, cinematic, exact. Every number is from the repo's reports/.
+IDEA: a lens that sorts a cloud of applicants into calibrated risk bands.
+PICTURE: procedural metal rings around 1,800 applicant points, orbited 360° by scroll.
+COLOUR and TYPE: black stage, ember copper (raw risk) cooling to sapphire (calibrated); Italiana + Outfit.
+LAYOUT: fixed overlay on a five-line grid, six story slides, progress dashes on the right line.
+*/
+@import url('https://fonts.googleapis.com/css2?family=Italiana&family=Outfit:wght@300;400;600&display=swap');
 
-  --font-display: 'DM Serif Display', serif;
-  --font-body:    'Inter', sans-serif;
+* { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+html, body { width: 100%; background: #000; -ms-overflow-style: none; scrollbar-width: none; }
+body { min-height: 1000vh; font-family: 'Outfit', sans-serif; color: #fff; overflow-x: hidden; }
+::-webkit-scrollbar { display: none; width: 0; }
+@media (hover: hover) and (pointer: fine) { body, body * { cursor: none !important; } }
 
-  --space-xs:  0.5rem;
-  --space-sm:  1rem;
-  --space-md:  2rem;
-  --space-lg:  4rem;
-  --space-xl:  6rem;
-  --space-xxl: 8rem;
+#webgl { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; outline: none; }
 
-  --max-w: 1120px;
-  --max-w-narrow: 720px;
+.cursor-inner, .cursor-outer { position: fixed; top: 0; left: 0; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+.cursor-inner { width: 6px; height: 6px; border: 2px solid #fff; z-index: 9999; }
+.cursor-outer { width: 40px; height: 40px; border: 1.5px solid rgba(255,255,255,.7); z-index: 9998; transition: width .3s, height .3s, background .3s, border-color .3s; }
+.cursor-outer.hover { width: 64px; height: 64px; background: rgba(140,190,255,.08); border-color: rgba(160,200,255,.9); }
+@media (hover: none), (pointer: coarse) { .cursor-inner, .cursor-outer { display: none; } }
+
+.overlay { position: fixed; inset: 0; z-index: 10; pointer-events: none; padding: 0 60px 40px; }
+.main-header { position: relative; display: flex; justify-content: space-between; align-items: center; height: 70px; pointer-events: auto; z-index: 20; }
+.brand { font-size: 14px; font-weight: 600; letter-spacing: 5px; text-transform: uppercase; display: flex; align-items: center; gap: 12px; }
+.brand i { width: 14px; height: 14px; border: 1.5px solid #fff; border-radius: 50%; position: relative; }
+.brand i::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: #8fb8ff; }
+.header-nav { display: flex; align-items: center; gap: 24px; }
+.nav-link { color: rgba(255,255,255,.62); text-decoration: none; font-size: 10px; text-transform: uppercase; letter-spacing: 2px; transition: color .3s; }
+.nav-link:hover, .nav-link.on { color: #fff; }
+.nav-dot { width: 3px; height: 3px; background: rgba(255,255,255,.2); border-radius: 50%; }
+.pill { display: inline-flex; align-items: center; gap: 8px; padding: 10px 24px; background: #fff; color: #000; text-decoration: none; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; border-radius: 20px; transition: transform .3s, background .3s; }
+.pill:hover { transform: scale(1.05); background: #e8f0ff; }
+.pill .o { width: 6px; height: 6px; border: 1px solid #000; border-radius: 50%; }
+.pill.ghost { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.5); }
+.pill.ghost .o { border-color: #fff; }
+.pill.ghost:hover { background: rgba(255,255,255,.08); }
+
+.slide { position: absolute; bottom: 12%; pointer-events: none; }
+.slide-title { font-family: 'Italiana', serif; font-size: clamp(54px, 7.6vw, 116px); line-height: 1; font-weight: 400; letter-spacing: 2px; margin-bottom: 22px; color: #f4f7ff; }
+.slide-title .w { display: inline-block; white-space: nowrap; }
+.slide-title .char { display: inline-block; opacity: 0; transform: translateY(50px); filter: blur(12px); transition: opacity .8s cubic-bezier(.25,1,.5,1), transform .8s cubic-bezier(.25,1,.5,1), filter .8s cubic-bezier(.25,1,.5,1); }
+.slide.active .slide-title .char { opacity: 1; transform: none; filter: blur(0); }
+.fade { opacity: 0; transform: translateY(30px); transition: opacity .8s cubic-bezier(.25,1,.5,1) .4s, transform .8s cubic-bezier(.25,1,.5,1) .4s; }
+.slide.active .fade, .plate.active .fade { opacity: 1; transform: none; }
+.slide.active { pointer-events: auto; }
+.slide { text-shadow: 0 2px 22px rgba(0,0,0,.85), 0 0 2px rgba(0,0,0,.6); }
+.slide-desc { font-size: 16px; line-height: 1.7; font-weight: 300; color: #cfd6e2; letter-spacing: .4px; }
+.slide-desc b { color: #fff; font-weight: 600; }
+.kicker { font-size: 11px; letter-spacing: 1.5px; color: #8fb8ff; margin-bottom: 14px; }
+.note { font-size: 12px; line-height: 1.6; color: #8d97a8; margin-top: 14px; }
+
+/* column grid: 25vw tracks */
+.c1 { margin-left: 0; }
+.w1 { width: calc(25vw - 60px); }
+#s1 { left: 60px; right: 60px; }
+#s1 .row { position: relative; display: flex; gap: 100px; }
+#s1 .slide-desc { width: calc(25vw - 60px); }
+#s1 .slide-desc + .slide-desc { position: absolute; left: calc(25vw + 40px - 60px); }
+
+.plate { position: fixed; top: 96px; left: 60px; width: calc(25vw - 60px); min-width: 260px; z-index: 11; pointer-events: none;
+  padding: 22px; background: rgba(6,10,18,.55); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(8px);
+  clip-path: inset(0 0 100% 0); opacity: 0; transition: clip-path 1.8s cubic-bezier(.16,1,.3,1), opacity .8s ease; }
+.plate.active { clip-path: inset(0 0 0 0); opacity: 1; }
+.plate h3 { font-weight: 400; font-size: 12px; letter-spacing: 1px; color: #9aa6b8; margin-bottom: 16px; }
+.band { display: grid; grid-template-columns: 64px minmax(0,1fr) 50px; gap: 10px; align-items: center; font-size: 13px; margin-bottom: 12px; }
+.band .bar { height: 6px; background: rgba(255,255,255,.08); border-radius: 3px; overflow: hidden; }
+.band .bar i { display: block; height: 100%; border-radius: 3px; }
+.band span:last-child { text-align: right; font-variant-numeric: tabular-nums; color: #fff; }
+.plate .sub { font-size: 12px; color: #8d97a8; margin: -6px 0 12px 74px; }
+
+#s2 { left: calc(25vw + 40px); right: 60px; }
+#s2 .slide-desc { margin-left: calc(25vw - 20px); width: calc(25vw - 60px); }
+#s2 .stats { display: flex; gap: 40px; margin-bottom: 18px; margin-left: calc(25vw - 20px); }
+.stat b { display: block; font-family: 'Italiana', serif; font-size: 44px; font-weight: 400; line-height: 1; white-space: nowrap; }
+.stat span { font-size: 12px; color: #9aa6b8; }
+
+#s3 { left: calc(50vw + 20px); width: calc(50vw - 100px); max-width: 560px; }
+#s3 .slide-title { white-space: nowrap; }
+.shap { margin: 4px 0 6px; }
+.shap .r { display: grid; grid-template-columns: 150px minmax(0,1fr) 48px; gap: 10px; align-items: center; font-size: 12px; margin-bottom: 7px; color: #cfd6e2; }
+.shap .r code { font-family: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shap .t { position: relative; height: 6px; }
+.shap .t::before { content: ''; position: absolute; left: 30%; top: -3px; bottom: -3px; width: 1px; background: rgba(255,255,255,.25); }
+.shap .t i { position: absolute; top: 0; height: 100%; border-radius: 3px; }
+.shap .r span { text-align: right; font-variant-numeric: tabular-nums; }
+
+#s4 { left: 60px; max-width: 600px; }
+.gap { display: flex; align-items: baseline; gap: 22px; margin-bottom: 16px; }
+.gap b { font-family: 'Italiana', serif; font-weight: 400; font-size: clamp(48px, 6vw, 84px); line-height: 1; white-space: nowrap; }
+.gap .from { color: #e8956a; }
+.gap .arrow { font-size: 22px; color: #6d7789; }
+.gap .to { color: #9cc2ff; }
+
+#s5 { left: calc(50vw + 20px); width: calc(50vw - 100px); max-width: 560px; }
+.psi .r { display: grid; grid-template-columns: 140px minmax(0,1fr) 44px; gap: 10px; align-items: center; font-size: 12px; margin-bottom: 7px; color: #cfd6e2; }
+.psi .t { height: 6px; background: rgba(255,255,255,.06); border-radius: 3px; overflow: hidden; }
+.psi .t i { display: block; height: 100%; background: linear-gradient(90deg, #e8956a, #ff6a3d); }
+.psi .r span { text-align: right; font-variant-numeric: tabular-nums; }
+
+#s6 { left: 60px; right: 60px; text-align: center; bottom: 16%; }
+#s6 .slide-desc { max-width: 560px; margin: 0 auto 28px; }
+#s6 .ctas { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+#s6 .pill { padding: 14px 30px; font-size: 11px; }
+
+.grid-h { position: fixed; top: 70px; left: 0; right: 0; height: 1px; background: rgba(255,255,255,.12); z-index: 5; pointer-events: none; }
+.grid-lines { position: fixed; top: 0; left: 40px; right: 40px; height: 100vh; display: flex; justify-content: space-between; z-index: 5; pointer-events: none; }
+.grid-line { position: relative; width: 1px; height: 100%; background: rgba(255,255,255,.12); }
+.grid-line:nth-child(3) { margin-top: 70px; height: calc(100vh - 70px); }
+.grid-dot { position: absolute; left: 50%; transform: translate(-50%, -50%); width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.35); box-shadow: 0 0 4px rgba(255,255,255,.15); }
+.dashes { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; gap: 10px; }
+.dash { width: 2px; height: 34px; background: rgba(255,255,255,.15); border-radius: 2px; }
+.dash i { display: block; width: 100%; height: 0; background: #fff; border-radius: 2px; }
+.foot { position: fixed; right: 60px; bottom: 18px; z-index: 10; font-size: 11px; color: #6d7789; pointer-events: none; }
+.hint { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 10; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #8d97a8; transition: opacity .6s; pointer-events: none; }
+.hint.gone { opacity: 0; }
+
+@media (max-width: 900px) {
+  .overlay { padding: 0 22px 24px; }
+  .header-nav { display: none; }
+  .grid-line:nth-child(2), .grid-line:nth-child(4) { display: none; }
+  .grid-lines { left: 14px; right: 14px; }
+  .slide, #s1, #s2, #s3, #s4, #s5, #s6 { left: 22px; right: 22px; width: auto; max-width: none; bottom: 7%; }
+  #s1 .row { display: block; }
+  #s1 .slide-desc, #s1 .slide-desc + .slide-desc { position: static; width: auto; margin-bottom: 10px; }
+  #s2 .slide-desc, #s2 .stats { margin-left: 0; width: auto; }
+  #s3 .slide-title { white-space: normal; }
+  .slide-title { font-size: clamp(44px, 12vw, 72px); margin-bottom: 14px; }
+  .slide-desc { font-size: 15px; }
+  .plate { left: 22px; right: 22px; width: auto; min-width: 0; top: 84px; padding: 16px; }
+  .shap .r, .psi .r { grid-template-columns: 118px minmax(0,1fr) 44px; }
+  .foot { display: none; }
+  #s2 .stats { gap: 22px; }
+  .stat b { font-size: 32px; }
 }
-
-/* ════════════════════════════════════════════════════════════════════
-   RESET & BASE
-   ════════════════════════════════════════════════════════════════════ */
-*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-
-html {
-  scroll-behavior: smooth;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-body {
-  font-family: var(--font-body);
-  font-size: 1rem;
-  line-height: 1.6;
-  color: var(--text-dark);
-  background: var(--ivory);
-  overflow-x: hidden;
-}
-
-img { max-width: 100%; display: block; }
-a { color: inherit; text-decoration: none; }
-button { font-family: inherit; cursor: pointer; border: none; }
-
-/* Focus styles */
-:focus-visible {
-  outline: 2px solid var(--peacock);
-  outline-offset: 3px;
-  border-radius: 4px;
-}
-
-/* Screen reader only */
-.sr-only {
-  position: absolute; width: 1px; height: 1px;
-  padding: 0; margin: -1px; overflow: hidden;
-  clip: rect(0,0,0,0); white-space: nowrap; border: 0;
-}
-
-/* ════════════════════════════════════════════════════════════════════
-   LAYOUT
-   ════════════════════════════════════════════════════════════════════ */
-.wrap {
-  max-width: var(--max-w);
-  margin: 0 auto;
-  padding: 0 clamp(1.25rem, 5vw, 3rem);
-}
-
-.section-dark {
-  background: var(--charcoal);
-  color: var(--text-light);
-}
-
-.section-light {
-  background: var(--ivory);
-  color: var(--text-dark);
-}
-
-.section-peacock {
-  background: var(--peacock);
-  color: #fff;
-}
-
-/* ════════════════════════════════════════════════════════════════════
-   TYPOGRAPHY
-   ════════════════════════════════════════════════════════════════════ */
-h1, h2, h3, h4 {
-  font-family: var(--font-display);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-}
-
-.headline-xl {
-  font-size: clamp(2.8rem, 7vw, 5.5rem);
-  font-weight: 800;
-  line-height: 1.02;
-  letter-spacing: -0.03em;
-}
-
-.headline-lg {
-  font-size: clamp(2rem, 5vw, 3.5rem);
-  font-weight: 700;
-  letter-spacing: -0.025em;
-}
-
-.headline-md {
-  font-size: clamp(1.4rem, 3vw, 2rem);
-  font-weight: 700;
-}
-
-.body-lg {
-  font-size: clamp(1.05rem, 2vw, 1.25rem);
-  line-height: 1.65;
-}
-
-.body-sm {
-  font-size: 0.88rem;
-  line-height: 1.55;
-}
-
-/* ════════════════════════════════════════════════════════════════════
-   BUTTONS
-   ════════════════════════════════════════════════════════════════════ */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.85rem 2rem;
-  border-radius: 50px;
-  font-size: 0.95rem;
-  font-weight: 700;
-  font-family: var(--font-body);
-  transition: all 0.2s ease;
-}
-
-.btn-primary {
-  background: var(--turmeric);
-  color: var(--charcoal);
-}
-.btn-primary:hover {
-  background: var(--turmeric-light);
-  transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(212,160,23,0.3);
-}
-
-.btn-ghost {
-  background: transparent;
-  color: var(--text-light);
-  border: 1px solid rgba(255,255,255,0.25);
-}
-.btn-ghost:hover {
-  background: rgba(255,255,255,0.08);
-  border-color: rgba(255,255,255,0.4);
-}
-
-.btn-cta {
-  background: #fff;
-  color: var(--peacock-deep);
-  font-size: 1.05rem;
-  padding: 1rem 2.5rem;
-}
-.btn-cta:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(0,0,0,0.2);
-}
-
-/* ════════════════════════════════════════════════════════════════════
-   SCROLL ANIMATIONS
-   ════════════════════════════════════════════════════════════════════ */
-.reveal {
-  opacity: 0;
-  transform: translateY(32px);
-  transition: opacity 0.7s ease, transform 0.7s ease;
-}
-.reveal.visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-.reveal-delay-1 { transition-delay: 0.1s; }
-.reveal-delay-2 { transition-delay: 0.2s; }
-.reveal-delay-3 { transition-delay: 0.3s; }
-
+@media (max-width: 900px) and (max-height: 760px) { #s2 .slide-desc { display: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .reveal { opacity: 1; transform: none; transition: none; }
-  html { scroll-behavior: auto; }
-}
-
-/* ════════════════════════════════════════════════════════════════════
-   NAV
-   ════════════════════════════════════════════════════════════════════ */
-.nav {
-  position: fixed;
-  top: 0; left: 0; right: 0;
-  z-index: 100;
-  padding: 1rem 0;
-  transition: background 0.3s, backdrop-filter 0.3s;
-}
-.nav.scrolled {
-  background: rgba(15,15,15,0.85);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-.nav .wrap {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.nav-logo {
-  font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 800;
-  color: #fff;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.nav-logo-mark {
-  width: 28px; height: 28px;
-  background: var(--turmeric);
-  border-radius: 7px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--charcoal);
-  font-size: 0.75rem;
-  font-weight: 800;
-}
-.nav-links {
-  display: flex;
-  gap: 2rem;
-  list-style: none;
-}
-.nav-links a {
-  color: rgba(255,255,255,0.6);
-  font-size: 0.85rem;
-  font-weight: 700;
-  transition: color 0.2s;
-}
-.nav-links a:hover { color: #fff; }
-
-.nav-mobile-btn {
-  display: none;
-  background: none;
-  color: #fff;
-  font-size: 1.5rem;
-  padding: 0.25rem;
-}
-
-@media (max-width: 768px) {
-  .nav-links { display: none; }
-  .nav-links.open {
-    display: flex;
-    flex-direction: column;
-    position: absolute;
-    top: 100%;
-    left: 0; right: 0;
-    background: rgba(15,15,15,0.95);
-    backdrop-filter: blur(12px);
-    padding: 1.5rem;
-    gap: 1.25rem;
-  }
-  .nav-mobile-btn { display: block; }
-}
-
-/* ════════════════════════════════════════════════════════════════════
-   1. HERO
-   ════════════════════════════════════════════════════════════════════ */
-.hero {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  padding: var(--space-xxl) 0 var(--space-xl);
-  position: relative;
-  overflow: hidden;
-}
-.hero-glow {
-  position: absolute;
-  width: 60vw; height: 60vw;
-  max-width: 760px; max-height: 760px;
-  right: -10%; top: 50%;
-  transform: translateY(-50%);
-  background: radial-gradient(circle, rgba(10,108,116,0.28) 0%, rgba(10,108,116,0) 68%);
-  pointer-events: none;
-  z-index: 0;
-  animation: glowDrift 14s ease-in-out infinite;
-}
-@keyframes glowDrift {
-  0%, 100% { transform: translateY(-50%) scale(1); opacity: 0.85; }
-  50%      { transform: translateY(-56%) scale(1.12); opacity: 1; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hero-glow { animation: none; }
-}
-
-.hero-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-lg);
-  align-items: center;
-}
-
-.hero .wrap { position: relative; z-index: 1; }
-.hero-text { z-index: 2; }
-
-.hero-text h1 {
-  margin-bottom: 1.25rem;
-  color: #fff;
-}
-
-.hero-subtitle {
-  color: rgba(255,255,255,0.65);
-  margin-bottom: var(--space-md);
-  max-width: 480px;
-}
-
-.hero-btns {
-  display: flex;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.hero-canvas-wrap {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 1;
-  max-width: 520px;
-  justify-self: center;
-}
-
-#hero-canvas {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-@media (max-width: 768px) {
-  .hero { padding-top: 6rem; min-height: auto; }
-  .hero-grid {
-    grid-template-columns: 1fr;
-    text-align: center;
-  }
-  .hero-subtitle { margin-left: auto; margin-right: auto; }
-  .hero-btns { justify-content: center; }
-  .hero-canvas-wrap {
-    max-width: 320px;
-    margin: 0 auto;
-  }
-}
-
-/* ════════════════════════════════════════════════════════════════════
-   2. THE PROBLEM
-   ════════════════════════════════════════════════════════════════════ */
-.problem {
-  padding: var(--space-xxl) 0;
-}
-
-.problem-intro {
-  max-width: var(--max-w-narrow);
-  margin-bottom: var(--space-xl);
-}
-.problem-intro p {
-  color: var(--text-dark-mid);
-  margin-top: var(--space-sm);
-}
-
-.stats-row {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-lg);
-}
-
-.stat-item { text-align: center; }
-
-.stat-number {
-  font-family: var(--font-display);
-  font-size: clamp(3rem, 8vw, 5rem);
-  font-weight: 800;
-  line-height: 1;
-  color: var(--peacock);
-  letter-spacing: -0.03em;
-}
-
-.stat-label {
-  font-size: 1rem;
-  color: var(--text-dark-mid);
-  margin-top: 0.5rem;
-  max-width: 240px;
-  margin-left: auto;
-  margin-right: auto;
-}
-
-.footnotes {
-  margin-top: var(--space-xl);
-  padding-top: var(--space-md);
-  border-top: 1px solid var(--border-light);
-}
-.footnotes ol {
-  list-style: decimal;
-  padding-left: 1.25rem;
-  color: var(--text-dark-mid);
-  font-size: 0.78rem;
-  line-height: 1.7;
-}
-.footnotes a {
-  color: var(--peacock);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  word-break: break-all;
-}
-
-@media (max-width: 640px) {
-  .stats-row {
-    grid-template-columns: 1fr;
-    gap: var(--space-lg);
-  }
-}
-
-/* ════════════════════════════════════════════════════════════════════
-   3. HOW IT WORKS — pinned scroll
-   ════════════════════════════════════════════════════════════════════ */
-.pipeline-section {
-  padding: 0;
-}
-
-.pipeline-outer {
-  position: relative;
-}
-
-.pipeline-sticky {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  display: flex;
-  align-items: center;
-  overflow: hidden;
-}
-
-.pipeline-inner {
-  width: 100%;
-}
-
-.pipeline-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-xl);
-  align-items: center;
-}
-
-.pipeline-text-area {
-  position: relative;
-  min-height: 360px;
-  padding-bottom: 3rem;
-}
-
-.pipeline-step {
-  position: absolute;
-  top: 0; left: 0;
-  opacity: 0;
-  transform: translateY(20px);
-  transition: opacity 0.5s ease, transform 0.5s ease;
-  pointer-events: none;
-}
-.pipeline-step.active {
-  opacity: 1;
-  transform: translateY(0);
-  pointer-events: auto;
-}
-
-.pipeline-step-num {
-  font-family: var(--font-body);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--turmeric);
-  margin-bottom: 1.25rem;
-}
-.pipeline-step h3 {
-  color: #fff;
-  line-height: 1.15;
-  margin-bottom: 1rem;
-}
-.pipeline-step p {
-  color: rgba(255,255,255,0.6);
-  max-width: 420px;
-}
-
-.pipeline-visual {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.pipeline-icon-wrap {
-  width: 280px; height: 280px;
-  border-radius: 50%;
-  border: 1px solid var(--border-dark);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  transition: border-color 0.4s;
-}
-.pipeline-icon-wrap::before {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  border-radius: 50%;
-  background: conic-gradient(from 0deg, var(--turmeric), var(--peacock), var(--turmeric));
-  opacity: 0.15;
-  transition: opacity 0.4s;
-}
-
-.pipeline-icon {
-  font-size: 4rem;
-  z-index: 1;
-  transition: transform 0.4s;
-}
-
-.pipeline-progress {
-  display: flex;
-  gap: 0.5rem;
-  position: absolute;
-  bottom: 0; left: 0;
-}
-.pipeline-dot {
-  width: 8px; height: 8px;
-  border-radius: 50%;
-  background: rgba(255,255,255,0.2);
-  transition: background 0.3s, transform 0.3s;
-}
-.pipeline-dot.active {
-  background: var(--turmeric);
-  transform: scale(1.3);
-}
-
-.pipeline-triggers {
-  position: absolute;
-  top: 0; left: 0;
-  width: 100%;
-  pointer-events: none;
-}
-.pipeline-trigger {
-  height: 100vh;
-}
-
-@media (max-width: 768px) {
-  .pipeline-grid { grid-template-columns: 1fr; gap: var(--space-md); }
-  .pipeline-visual { order: -1; }
-  .pipeline-icon-wrap { width: 180px; height: 180px; }
-  .pipeline-icon { font-size: 2.5rem; }
-  .pipeline-text-area { min-height: 300px; padding-bottom: 2.5rem; }
-}
-
-/* ════════════════════════════════════════════════════════════════════
-   4. FEATURES
-   ════════════════════════════════════════════════════════════════════ */
-.features {
-  padding: var(--space-xxl) 0;
-}
-
-.features-header {
-  max-width: var(--max-w-narrow);
-  margin-bottom: var(--space-xl);
-}
-.features-header p {
-  color: var(--text-dark-mid);
-  margin-top: var(--space-sm);
-}
-
-.features-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-}
-
-.feat-item {
-  padding: var(--space-md);
-  border-top: 1px solid var(--border-light);
-  border-right: 1px solid var(--border-light);
-  transition: background 0.3s ease, transform 0.3s ease;
-}
-.feat-item:nth-child(3n) { border-right: none; }
-.feat-item:nth-child(n+4) { /* already has top border */ }
-.feat-item:hover {
-  background: #fff;
-  transform: translateY(-4px);
-  box-shadow: 0 12px 30px rgba(15,15,15,0.06);
-}
-
-.feat-item h3 {
-  font-size: 1.15rem;
-  margin-bottom: 0.5rem;
-  color: var(--text-dark);
-}
-.feat-item p {
-  color: var(--text-dark-mid);
-  font-size: 0.92rem;
-  line-height: 1.55;
-}
-
-@media (max-width: 768px) {
-  .features-grid { grid-template-columns: 1fr; }
-  .feat-item { border-right: none; }
-}
-
-/* ════════════════════════════════════════════════════════════════════
-   5. APPLICATIONS
-   ════════════════════════════════════════════════════════════════════ */
-.applications {
-  padding: var(--space-xxl) 0;
-}
-
-.applications-header {
-  max-width: var(--max-w-narrow);
-  margin-bottom: var(--space-xl);
-}
-.applications-header p {
-  color: rgba(255,255,255,0.55);
-  margin-top: var(--space-sm);
-}
-
-.app-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1px;
-  background: var(--border-dark);
-  border: 1px solid var(--border-dark);
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-.app-item {
-  background: var(--charcoal-mid);
-  padding: var(--space-md) var(--space-md);
-  transition: background 0.3s ease, transform 0.3s ease;
-}
-.app-item:hover {
-  background: var(--charcoal-light);
-  transform: translateY(-3px);
-}
-
-.app-item h3 {
-  font-size: 1.05rem;
-  color: #fff;
-  margin-bottom: 0.4rem;
-}
-.app-item p {
-  color: rgba(255,255,255,0.5);
-  font-size: 0.88rem;
-  line-height: 1.5;
-}
-
-@media (max-width: 640px) {
-  .app-grid { grid-template-columns: 1fr; }
-}
-
-/* ════════════════════════════════════════════════════════════════════
-   6. TECH SPECS
-   ════════════════════════════════════════════════════════════════════ */
-.specs {
-  padding: var(--space-xxl) 0;
-}
-
-.specs-header {
-  max-width: var(--max-w-narrow);
-  margin-bottom: var(--space-xl);
-}
-.specs-header p {
-  color: var(--text-dark-mid);
-  margin-top: var(--space-sm);
-}
-
-.spec-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.spec-table tr {
-  border-bottom: 1px solid var(--border-light);
-}
-.spec-table tr:last-child { border-bottom: none; }
-
-.spec-table td {
-  padding: 1.1rem 0;
-  vertical-align: top;
-}
-
-.spec-table td:first-child {
-  color: var(--text-dark-mid);
-  font-size: 0.92rem;
-  width: 45%;
-  padding-right: var(--space-md);
-}
-
-.spec-table td:last-child {
-  font-weight: 700;
-  color: var(--text-dark);
-  font-size: 0.95rem;
-}
-
-@media (max-width: 480px) {
-  .spec-table td:first-child { width: 50%; font-size: 0.85rem; }
-  .spec-table td:last-child { font-size: 0.88rem; }
-}
-
-/* ════════════════════════════════════════════════════════════════════
-   7. TEAM
-   ════════════════════════════════════════════════════════════════════ */
-.team {
-  padding: var(--space-xxl) 0;
-  text-align: center;
-}
-
-.team h2 { color: #fff; margin-bottom: var(--space-sm); }
-
-.team-name {
-  font-family: var(--font-display);
-  font-size: 1.6rem;
-  font-weight: 700;
-  color: var(--turmeric);
-  margin-bottom: 0.25rem;
-}
-
-.team-role {
-  color: rgba(255,255,255,0.55);
-  font-size: 1rem;
-  margin-bottom: var(--space-md);
-  line-height: 1.6;
-}
-
-.team-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--turmeric);
-  font-weight: 700;
-  font-size: 0.95rem;
-  border: 1px solid rgba(212,160,23,0.3);
-  padding: 0.7rem 1.5rem;
-  border-radius: 50px;
-  transition: all 0.2s;
-}
-.team-link:hover {
-  background: rgba(212,160,23,0.1);
-  border-color: var(--turmeric);
-}
-
-/* ════════════════════════════════════════════════════════════════════
-   8. CTA
-   ════════════════════════════════════════════════════════════════════ */
-.cta {
-  padding: var(--space-xxl) 0;
-  text-align: center;
-}
-
-.cta h2 { color: #fff; margin-bottom: var(--space-sm); }
-.cta p {
-  color: rgba(255,255,255,0.7);
-  max-width: 480px;
-  margin: 0 auto var(--space-md);
-}
-
-/* ════════════════════════════════════════════════════════════════════
-   FOOTER
-   ════════════════════════════════════════════════════════════════════ */
-.site-footer {
-  background: var(--charcoal);
-  border-top: 1px solid var(--border-dark);
-  padding: var(--space-md) 0;
-  text-align: center;
-  color: var(--text-muted);
-  font-size: 0.78rem;
+  .slide-title .char, .fade, .plate { transition: none !important; filter: none !important; }
 }
 </style>
-</head>
-
-<body>
-
-<!-- ═══════════════════════════════════════════════════════════════════
-     NAV
-     ═══════════════════════════════════════════════════════════════════ -->
-<nav class="nav" role="navigation" aria-label="Main navigation">
-  <div class="wrap">
-    <a href="#" class="nav-logo" aria-label="CreditLens home">
-      <span class="nav-logo-mark" aria-hidden="true">C</span>
-      CreditLens
-    </a>
-    <button class="nav-mobile-btn" aria-label="Open menu" aria-expanded="false" onclick="document.querySelector('.nav-links').classList.toggle('open'); this.setAttribute('aria-expanded', this.getAttribute('aria-expanded')==='false')">☰</button>
-    <ul class="nav-links">
-      <li><a href="#problem">The Problem</a></li>
-      <li><a href="#pipeline">How It Works</a></li>
-      <li><a href="#features">Features</a></li>
-      <li><a href="#specs">Tech Specs</a></li>
-      <li><a href="/demo" class="btn btn-primary" style="padding:0.5rem 1.25rem;font-size:0.82rem;">Try It</a></li>
-    </ul>
-  </div>
-</nav>
-
-<!-- ═══════════════════════════════════════════════════════════════════
-     1. HERO
-     ═══════════════════════════════════════════════════════════════════ -->
-<section class="hero section-dark" aria-label="Introduction">
-  <div class="hero-glow" aria-hidden="true"></div>
-  <div class="wrap">
-    <div class="hero-grid">
-      <div class="hero-text">
-        <h1 class="headline-xl">Fairer credit.<br>Explained.</h1>
-        <p class="body-lg hero-subtitle">
-          Explainable credit risk scoring for thin-file borrowers —
-          so lenders can say yes to people they'd otherwise turn away.
-        </p>
-        <div class="hero-btns">
-          <a href="/demo" class="btn btn-primary">Try the demo</a>
-          <a href="#pipeline" class="btn btn-ghost">See how it works →</a>
-        </div>
-      </div>
-      <div class="hero-canvas-wrap" aria-hidden="true">
-        <canvas id="hero-canvas"></canvas>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ═══════════════════════════════════════════════════════════════════
-     2. THE PROBLEM
-     ═══════════════════════════════════════════════════════════════════ -->
-<section id="problem" class="problem section-light" aria-label="The problem">
-  <div class="wrap">
-    <div class="problem-intro reveal">
-      <h2 class="headline-lg">Millions are locked out of credit — not because they're risky, but because they're invisible.</h2>
-      <p class="body-lg">Traditional scoring needs years of history. First-time borrowers, migrants, and rural communities don't have that. The data exists — it just needs a better model.</p>
-    </div>
-
-    <div class="stats-row">
-      <div class="stat-item reveal">
-        <div class="stat-number" data-target="76" data-suffix="M">0</div>
-        <p class="stat-label">Americans have thin or no credit files — roughly 1 in 3 adults<sup>1</sup></p>
-      </div>
-      <div class="stat-item reveal reveal-delay-1">
-        <div class="stat-number" data-target="1.4" data-suffix="B" data-decimal="1">0</div>
-        <p class="stat-label">adults globally remain outside the formal financial system<sup>2</sup></p>
-      </div>
-      <div class="stat-item reveal reveal-delay-2">
-        <div class="stat-number" data-target="30" data-suffix="%">0</div>
-        <p class="stat-label">of consumers in low-income areas are credit invisible, vs. 4% in wealthier ones<sup>3</sup></p>
-      </div>
-    </div>
-
-    <div class="footnotes reveal">
-      <ol>
-        <li>Equifax, "Alternative Data FAQ." <a href="https://www.equifax.com/business/blog/-/insight/article/alternative-data-your-frequently-asked-questions-answered/" target="_blank" rel="noopener">equifax.com</a></li>
-        <li>World Bank, Global Findex Database 2025. <a href="https://www.worldbank.org/en/publication/globalfindex" target="_blank" rel="noopener">worldbank.org</a></li>
-        <li>CFPB, "Data Point: Credit Invisibles." <a href="https://www.consumerfinance.gov/about-us/newsroom/cfpb-report-finds-26-million-consumers-are-credit-invisible/" target="_blank" rel="noopener">consumerfinance.gov</a></li>
-      </ol>
-    </div>
-  </div>
-</section>
-
-<!-- ═══════════════════════════════════════════════════════════════════
-     3. HOW IT WORKS — pinned scroll
-     ═══════════════════════════════════════════════════════════════════ -->
-<section id="pipeline" class="pipeline-section section-dark" aria-label="How it works">
-  <div class="pipeline-outer" style="min-height: 400vh;">
-    <div class="pipeline-sticky">
-      <div class="wrap pipeline-inner">
-        <div class="pipeline-grid">
-          <div class="pipeline-text-area">
-            <div class="pipeline-step active" data-step="0">
-              <div class="pipeline-step-num">Step 1 of 4</div>
-              <h3 class="headline-md">Ingest &amp; join</h3>
-              <p class="body-lg">Load 307,000 loan applications. Join bureau credit history and previous loan records. Flag applicants with two or fewer prior records as thin-file.</p>
-            </div>
-            <div class="pipeline-step" data-step="1">
-              <div class="pipeline-step-num">Step 2 of 4</div>
-              <h3 class="headline-md">Audit for leakage</h3>
-              <p class="body-lg">Screen every feature with univariate AUC. Anything above 0.85 gets flagged as a potential data leak before it can contaminate the model.</p>
-            </div>
-            <div class="pipeline-step" data-step="2">
-              <div class="pipeline-step-num">Step 3 of 4</div>
-              <h3 class="headline-md">Train &amp; compare</h3>
-              <p class="body-lg">LightGBM with class balancing versus a logistic regression baseline. Stratified split preserves the 8% default rate. Every metric is reported for thin-file applicants separately.</p>
-            </div>
-            <div class="pipeline-step" data-step="3">
-              <div class="pipeline-step-num">Step 4 of 4</div>
-              <h3 class="headline-md">Explain &amp; audit</h3>
-              <p class="body-lg">SHAP TreeExplainer gives top-5 reasons per decision. Counterfactuals suggest the smallest change to flip a decline. Fairness audit with per-group threshold adjustment.</p>
-            </div>
-            <div class="pipeline-progress" role="progressbar" aria-label="Pipeline progress">
-              <div class="pipeline-dot active"></div>
-              <div class="pipeline-dot"></div>
-              <div class="pipeline-dot"></div>
-              <div class="pipeline-dot"></div>
-            </div>
-          </div>
-
-          <div class="pipeline-visual">
-            <div class="pipeline-icon-wrap">
-              <div class="pipeline-icon" id="pipeline-icon" aria-hidden="true">⬇</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Scroll triggers -->
-    <div class="pipeline-triggers" aria-hidden="true">
-      <div class="pipeline-trigger" data-index="0"></div>
-      <div class="pipeline-trigger" data-index="1"></div>
-      <div class="pipeline-trigger" data-index="2"></div>
-      <div class="pipeline-trigger" data-index="3"></div>
-    </div>
-  </div>
-</section>
-
-<!-- ═══════════════════════════════════════════════════════════════════
-     4. FEATURES
-     ═══════════════════════════════════════════════════════════════════ -->
-<section id="features" class="features section-light" aria-label="Features">
-  <div class="wrap">
-    <div class="features-header reveal">
-      <h2 class="headline-lg">Built to be trusted, not just accurate.</h2>
-      <p class="body-lg">Every piece of the system is designed for transparency — from data ingestion to the final score.</p>
-    </div>
-
-    <div class="features-grid">
-      <div class="feat-item reveal">
-        <h3>SHAP explanations</h3>
-        <p>Every prediction ships with the top 5 features driving it. Loan officers see why, not just what.</p>
-      </div>
-      <div class="feat-item reveal reveal-delay-1">
-        <h3>Counterfactual suggestions</h3>
-        <p>Instead of a flat "declined," the model suggests the smallest realistic change to flip the decision.</p>
-      </div>
-      <div class="feat-item reveal reveal-delay-2">
-        <h3>Fairness audit</h3>
-        <p>Automatic bias detection across gender groups. Approval rate, TPR, FPR, and FNR gaps are measured and reported.</p>
-      </div>
-      <div class="feat-item reveal">
-        <h3>Equal opportunity mitigation</h3>
-        <p>Per-group thresholds, tuned on one half of the hold-out set and checked on the other, cut the false-negative-rate gap from 5.6 to 1.2 percentage points without retraining.</p>
-      </div>
-      <div class="feat-item reveal reveal-delay-1">
-        <h3>Leakage screening</h3>
-        <p>Univariate AUC audit flags any feature above 0.85 before it touches the model. No contaminated predictions.</p>
-      </div>
-      <div class="feat-item reveal reveal-delay-2">
-        <h3>Thin-file first</h3>
-        <p>Metrics are reported separately for thin-file applicants. The model isn't just good on average — it's tested where it matters most.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ═══════════════════════════════════════════════════════════════════
-     5. APPLICATIONS
-     ═══════════════════════════════════════════════════════════════════ -->
-<section id="applications" class="applications section-dark" aria-label="Applications">
-  <div class="wrap">
-    <div class="applications-header reveal">
-      <h2 class="headline-lg" style="color:#fff;">Where it helps.</h2>
-      <p class="body-lg">Six places where explainable, fair credit scoring changes outcomes.</p>
-    </div>
-
-    <div class="app-grid">
-      <div class="app-item reveal">
-        <h3>Microfinance lenders</h3>
-        <p>Assess first-time borrowers in rural India without relying on CIBIL history that doesn't exist yet.</p>
-      </div>
-      <div class="app-item reveal reveal-delay-1">
-        <h3>Student loan applications</h3>
-        <p>Eighteen-year-olds have no credit file. Score them on what's available — family income, loan-to-income ratio — and explain the decision.</p>
-      </div>
-      <div class="app-item reveal">
-        <h3>Rural banking</h3>
-        <p>Branch managers in smaller towns get a risk score plus the five reasons behind it, in language they can relay to the applicant.</p>
-      </div>
-      <div class="app-item reveal reveal-delay-1">
-        <h3>Migrant worker loans</h3>
-        <p>Workers applying for their first bank loan after relocating. Bureau history is sparse, but repayment capacity is real.</p>
-      </div>
-      <div class="app-item reveal">
-        <h3>Regulatory compliance</h3>
-        <p>Lending audits demand explainability. SHAP reasons and fairness reports are ready-made documentation.</p>
-      </div>
-      <div class="app-item reveal reveal-delay-1">
-        <h3>Fintech credit products</h3>
-        <p>Startups building inclusive BNPL or nano-lending products. Plug in a model that's pre-audited for bias.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ═══════════════════════════════════════════════════════════════════
-     6. TECH SPECS
-     ═══════════════════════════════════════════════════════════════════ -->
-<section id="specs" class="specs section-light" aria-label="Technical specifications">
-  <div class="wrap">
-    <div class="specs-header reveal">
-      <h2 class="headline-lg">Under the hood.</h2>
-      <p class="body-lg">Measured numbers from our hold-out test set. Nothing estimated.</p>
-    </div>
-
-    <table class="spec-table reveal" role="table" aria-label="Model performance specifications">
-      <tbody>
-        <tr>
-          <td>Dataset</td>
-          <td>Home Credit Default Risk · 307,511 applicants</td>
-        </tr>
-        <tr>
-          <td>Default rate</td>
-          <td>8.07%</td>
-        </tr>
-        <tr>
-          <td>ROC-AUC (all applicants)</td>
-          <td>0.7615 <span style="color:var(--text-dark-mid);font-weight:400;font-size:0.82rem;">vs. baseline 0.7463</span></td>
-        </tr>
-        <tr>
-          <td>ROC-AUC (thin-file only)</td>
-          <td>0.7438 <span style="color:var(--text-dark-mid);font-weight:400;font-size:0.82rem;">vs. baseline 0.7178</span></td>
-        </tr>
-        <tr>
-          <td>PR-AUC (all applicants)</td>
-          <td>0.2563 <span style="color:var(--text-dark-mid);font-weight:400;font-size:0.82rem;">vs. baseline 0.2281</span></td>
-        </tr>
-        <tr>
-          <td>PR-AUC (thin-file only)</td>
-          <td>0.2691 <span style="color:var(--text-dark-mid);font-weight:400;font-size:0.82rem;">vs. baseline 0.2307</span></td>
-        </tr>
-        <tr>
-          <td>FNR gap before mitigation</td>
-          <td>6.3 pp</td>
-        </tr>
-        <tr>
-          <td>FNR gap after mitigation</td>
-          <td>0.57 pp</td>
-        </tr>
-        <tr>
-          <td>Model</td>
-          <td>LightGBM · 500 trees · learning rate 0.03</td>
-        </tr>
-        <tr>
-          <td>Baseline</td>
-          <td>Logistic Regression · StandardScaler + SimpleImputer</td>
-        </tr>
-        <tr>
-          <td>Explainability</td>
-          <td>SHAP TreeExplainer · top 5 per prediction</td>
-        </tr>
-        <tr>
-          <td>Fairness</td>
-          <td>Equal opportunity · per-group threshold adjustment</td>
-        </tr>
-        <tr>
-          <td>Stack</td>
-          <td>Python · pandas · scikit-learn · LightGBM · SHAP · FastAPI</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-</section>
-
-<!-- ═══════════════════════════════════════════════════════════════════
-     7. TEAM
-     ═══════════════════════════════════════════════════════════════════ -->
-<section id="team" class="team section-dark" aria-label="Team">
-  <div class="wrap">
-    <h2 class="headline-lg reveal">Built by</h2>
-    <div class="reveal" style="margin-top:var(--space-md);">
-      <p class="team-name">M Prasanna</p>
-      <p class="team-role">
-        B.E. Artificial Intelligence &amp; Data Science<br>
-        RNS Institute of Technology, Bengaluru
-      </p>
-      <a href="https://github.com/" class="team-link" target="_blank" rel="noopener">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
-        View on GitHub
-      </a>
-    </div>
-  </div>
-</section>
-
-<!-- ═══════════════════════════════════════════════════════════════════
-     8. CTA
-     ═══════════════════════════════════════════════════════════════════ -->
-<section class="cta section-peacock" aria-label="Call to action">
-  <div class="wrap">
-    <h2 class="headline-lg reveal">See it in action.</h2>
-    <p class="body-lg reveal">Enter an applicant's details. Get a risk score, the reasons behind it, and a suggestion to improve it — in seconds.</p>
-    <a href="/demo" class="btn btn-cta reveal">Launch the demo →</a>
-  </div>
-</section>
-
-<!-- ═══════════════════════════════════════════════════════════════════
-     FOOTER
-     ═══════════════════════════════════════════════════════════════════ -->
-<footer class="site-footer">
-  <div class="wrap">
-    CreditLens · Portfolio project · Trained on the Home Credit public dataset · Not for production lending
-  </div>
-</footer>
-
-
-<!-- ═══════════════════════════════════════════════════════════════════
-     SCRIPTS
-     ═══════════════════════════════════════════════════════════════════ -->
 <script type="importmap">
-{
-  "imports": {
-    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
-  }
-}
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+} }
 </script>
+</head>
+<body>
+<div class="cursor-inner"></div>
+<div class="cursor-outer"></div>
+
+<div class="overlay">
+  <header class="main-header">
+    <div class="brand"><i></i>CreditLens</div>
+    <nav class="header-nav">
+      <a href="#model" class="nav-link" data-i="1">Model</a><span class="nav-dot"></span>
+      <a href="#reasons" class="nav-link" data-i="2">Reasons</a><span class="nav-dot"></span>
+      <a href="#fairness" class="nav-link" data-i="3">Fairness</a><span class="nav-dot"></span>
+      <a href="#drift" class="nav-link" data-i="4">Drift</a><span class="nav-dot"></span>
+      <a href="/monitor" class="nav-link js-monitor">Monitor</a>
+    </nav>
+    <a class="pill js-demo" href="#">Try the demo <span class="o"></span></a>
+  </header>
+
+  <section class="slide" id="s1">
+    <h2 class="slide-title">Credit, <br>Explained</h2>
+    <div class="row">
+      <p class="slide-desc fade">Default-risk scoring for borrowers with thin credit files, trained on the public Home Credit dataset: <b>307,511</b> applicants, <b>8.07%</b> of whom defaulted.</p>
+      <p class="slide-desc fade">About <b>1 in 10</b> applicants (10.6%) has a thin file, and they default a little more often: <b>9.3%</b> against 7.9%. CreditLens scores them, explains each score, audits itself for bias and watches for drift.</p>
+    </div>
+  </section>
+
+  <aside class="plate" id="plate">
+    <h3 class="fade">Decision bands on the hold-out set</h3>
+    <div class="fade">
+      <div class="band"><span>Approve</span><span class="bar"><i style="width:66.8%;background:#8fb8ff"></i></span><span>66.8%</span></div>
+      <p class="sub">3.5% of these default</p>
+      <div class="band"><span>Review</span><span class="bar"><i style="width:19.8%;background:#d9dde6"></i></span><span>19.8%</span></div>
+      <p class="sub">11.4% default</p>
+      <div class="band"><span>Decline</span><span class="bar"><i style="width:13.5%;background:#e8956a"></i></span><span>13.5%</span></div>
+      <p class="sub">26.1% default</p>
+    </div>
+    <p class="note fade" style="margin-top:4px">Approve below 8.1% predicted risk (the training default rate), decline at 16.2% or more.</p>
+  </aside>
+
+  <section class="slide" id="s2">
+    <h2 class="slide-title">Calibrated <br>Odds</h2>
+    <div class="stats fade">
+      <div class="stat"><b>0.774</b><span>ROC-AUC, all</span></div>
+      <div class="stat"><b>0.757</b><span>ROC-AUC, thin-file</span></div>
+      <div class="stat"><b>0.0019</b><span>ECE, was 0.307</span></div>
+    </div>
+    <p class="slide-desc fade">LightGBM beat a logistic baseline (0.757) and a PyTorch net (0.758) on 61,503 held-out applicants. Isotonic calibration then fixed its probabilities, so a predicted 30% means about 30%.</p>
+  </section>
+
+  <section class="slide" id="s3">
+    <h2 class="slide-title">Reasons, <br>Not Riddles</h2>
+    <p class="kicker fade">SHAP top-5 for one high-risk hold-out applicant</p>
+    <div class="shap fade" id="shap"></div>
+    <p class="slide-desc fade">Every score comes with its five biggest factors, a plain-English summary, and the smallest realistic change that would flip a decline, where one exists.</p>
+    <p class="note fade">Values are log-odds contributions. External bureau scores dominate the model.</p>
+  </section>
+
+  <section class="slide" id="s4">
+    <h2 class="slide-title">Fair by <br>Design</h2>
+    <div class="gap fade"><b class="from">5.6pp</b><span class="arrow">→</span><b class="to">1.2pp</b></div>
+    <p class="slide-desc fade">At one shared threshold the model missed more defaulters among women than men. Separate equal-opportunity thresholds, fit on one half of the hold-out set and scored on the other, shrank the false-negative gap to 1.2pp (95% CI −4.9 to +2.5). The approval gap fell from 7.4pp to 0.9pp, and overall approval barely moved (70.1% to 69.9%).</p>
+    <p class="note fade">Gender is the only attribute audited, and using it at decision time may not be allowed everywhere.</p>
+  </section>
+
+  <section class="slide" id="s5">
+    <h2 class="slide-title">Watch the <br>Drift</h2>
+    <p class="kicker fade">PSI on a simulated shifted batch (alert above 0.2)</p>
+    <div class="psi fade" id="psi"></div>
+    <p class="slide-desc fade">Population Stability Index tracks 130 features on a live monitor page. A natural batch stays flat, max PSI <b>0.0011</b>. A synthetic shift flags the four features it touched.</p>
+  </section>
+
+  <section class="slide" id="s6">
+    <h2 class="slide-title">Look Through <br>the Lens</h2>
+    <p class="slide-desc fade">Score an applicant, read the reasons behind the number, then open the drift monitor. Built on public Kaggle data to show the full ML lifecycle; it is not a production lending system.</p>
+    <div class="ctas fade">
+      <a class="pill js-demo" href="#">Launch the demo <span class="o"></span></a>
+      <a class="pill ghost js-monitor" href="#">Open the monitor <span class="o"></span></a>
+      <a class="pill ghost" href="https://github.com/prasannakumaran-30/creditlens" target="_blank" rel="noopener">Read the code <span class="o"></span></a>
+    </div>
+  </section>
+</div>
+
+<div class="grid-h"></div>
+<div class="grid-lines">
+  <div class="grid-line"><div class="grid-dot"></div><div class="grid-dot"></div></div>
+  <div class="grid-line"><div class="grid-dot"></div><div class="grid-dot"></div></div>
+  <div class="grid-line"><div class="grid-dot"></div><div class="grid-dot"></div></div>
+  <div class="grid-line"><div class="grid-dot"></div><div class="grid-dot"></div></div>
+  <div class="grid-line"><div class="grid-dot"></div><div class="grid-dot"></div><div class="dashes" id="dashes"></div></div>
+</div>
+<div class="hint" id="hint">Scroll</div>
+<div class="foot">Hold-out n = 61,503 · numbers from reports/</div>
+
+<canvas id="webgl"></canvas>
 
 <script type="module">
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-/* ────────────────────────────────────────
-   3D CREDIT CARD
-   ──────────────────────────────────────── */
-(function initHero() {
-  const canvas = document.getElementById('hero-canvas');
-  if (!canvas) return;
+{
+// ---------- content data (from reports/*.json) ----------
+const SHAP = [['EXT_SOURCE_2', 1.102], ['EXT_SOURCE_3', 1.026], ['bureau_overdue_count', .444], ['bureau_active_count', .249], ['FLAG_DOCUMENT_18', -.209]];
+const PSI = [['EXT_SOURCE_2', 4.897], ['DAYS_BIRTH', 4.495], ['EXT_SOURCE_3', 4.008], ['AMT_INCOME_TOTAL', .792], ['AMT_CREDIT', .0001]];
+const RANGES = [[-.1, .1], [.2, .3], [.37, .47], [.54, .64], [.71, .81], [.88, 1.05]];
+const TARGETS = [0, .25, .42, .59, .76, .97];
+const SHIFT = [1.0, -1.55, -1.3, 1.15, -1.3, 0];   // where the lens sits on screen per slide (+ right)
+const LIFT = [0, 0, 0, 0, 0, .9];
 
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const local = true; // served by server.py
+document.querySelectorAll('.js-demo').forEach(a => a.href = local ? '/demo' : 'demo.html');
+document.querySelectorAll('.js-monitor').forEach(a => a.href = local ? '/monitor' : 'monitor.html');
 
-  const renderer = new THREE.WebGLRenderer({
-    canvas,
-    antialias: true,
-    alpha: true,
-  });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+const max = 1.2;
+document.getElementById('shap').innerHTML = SHAP.map(([f, v]) => {
+  const w = Math.abs(v) / max * 70, left = v >= 0 ? 30 : 30 - w;
+  return `<div class="r"><code>${f}</code><span class="t"><i style="left:${left}%;width:${w}%;background:${v >= 0 ? '#e8956a' : '#8fb8ff'}"></i></span><span>${v > 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}</span></div>`;
+}).join('');
+document.getElementById('psi').innerHTML = PSI.map(([f, v]) =>
+  `<div class="r"><code>${f}</code><span class="t"><i style="width:${Math.max(1, v / 5 * 100)}%"></i></span><span>${v < .01 ? v.toFixed(4) : v.toFixed(2)}</span></div>`).join('');
+document.getElementById('dashes').innerHTML = RANGES.map(() => '<div class="dash"><i></i></div>').join('');
 
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
-  camera.position.set(0, 0.3, 4.5);
-
-  // Lights
-  const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
-  scene.add(ambientLight);
-
-  const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
-  dirLight.position.set(3, 5, 4);
-  scene.add(dirLight);
-
-  const rimLight = new THREE.DirectionalLight(0x0A6C74, 0.5);
-  rimLight.position.set(-3, 2, -2);
-  scene.add(rimLight);
-
-  // Credit card — rounded box
-  const cardW = 2.8, cardH = 1.75, cardD = 0.06;
-  const cardGeo = new THREE.BoxGeometry(cardW, cardH, cardD, 4, 4, 1);
-  const cardMat = new THREE.MeshStandardMaterial({
-    color: 0x0F0F0F,
-    metalness: 0.7,
-    roughness: 0.35,
-  });
-  const card = new THREE.Mesh(cardGeo, cardMat);
-  scene.add(card);
-
-  // Gold chip
-  const chipGeo = new THREE.BoxGeometry(0.4, 0.32, 0.02);
-  const chipMat = new THREE.MeshStandardMaterial({
-    color: 0xD4A017,
-    metalness: 0.9,
-    roughness: 0.2,
-  });
-  const chip = new THREE.Mesh(chipGeo, chipMat);
-  chip.position.set(-0.7, 0.2, cardD / 2 + 0.01);
-  card.add(chip);
-
-  // Chip lines
-  const lineGeo = new THREE.BoxGeometry(0.35, 0.008, 0.005);
-  const lineMat = new THREE.MeshStandardMaterial({ color: 0xB8860B, metalness: 0.8, roughness: 0.3 });
-  for (let i = 0; i < 3; i++) {
-    const line = new THREE.Mesh(lineGeo, lineMat);
-    line.position.set(0, -0.06 + i * 0.06, 0.012);
-    chip.add(line);
-  }
-
-  // Contactless icon (3 arcs)
-  const arcMat = new THREE.MeshBasicMaterial({ color: 0xD4A017 });
-  for (let i = 1; i <= 3; i++) {
-    const arcGeo = new THREE.TorusGeometry(0.04 * i, 0.008, 8, 16, Math.PI * 0.7);
-    const arc = new THREE.Mesh(arcGeo, arcMat);
-    arc.position.set(-0.2, 0.2, cardD / 2 + 0.015);
-    arc.rotation.z = -Math.PI * 0.35;
-    card.add(arc);
-  }
-
-  // Subtle text bars (representing card number)
-  const barMat = new THREE.MeshStandardMaterial({ color: 0x333333, metalness: 0.5, roughness: 0.6 });
-  for (let i = 0; i < 4; i++) {
-    const barGeo = new THREE.BoxGeometry(0.45, 0.06, 0.005);
-    const bar = new THREE.Mesh(barGeo, barMat);
-    bar.position.set(-0.65 + i * 0.55, -0.25, cardD / 2 + 0.005);
-    card.add(bar);
-  }
-
-  // CreditLens text bar
-  const brandGeo = new THREE.BoxGeometry(0.6, 0.07, 0.005);
-  const brandMat = new THREE.MeshStandardMaterial({ color: 0x0A6C74, metalness: 0.6, roughness: 0.4 });
-  const brand = new THREE.Mesh(brandGeo, brandMat);
-  brand.position.set(0.8, 0.6, cardD / 2 + 0.005);
-  card.add(brand);
-
-  // Floating particles
-  const particleCount = 60;
-  const positions = new Float32Array(particleCount * 3);
-  for (let i = 0; i < particleCount; i++) {
-    positions[i * 3]     = (Math.random() - 0.5) * 6;
-    positions[i * 3 + 1] = (Math.random() - 0.5) * 6;
-    positions[i * 3 + 2] = (Math.random() - 0.5) * 4 - 1;
-  }
-  const particleGeo = new THREE.BufferGeometry();
-  particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  const particleMat = new THREE.PointsMaterial({
-    color: 0xD4A017,
-    size: 0.025,
-    transparent: true,
-    opacity: 0.5,
-  });
-  const particles = new THREE.Points(particleGeo, particleMat);
-  scene.add(particles);
-
-  // Initial tilt
-  card.rotation.x = 0.15;
-  card.rotation.y = -0.3;
-
-  // Mouse reactivity — card leans toward the cursor
-  let pointerX = 0, pointerY = 0;      // target (-1..1)
-  let curX = 0, curY = 0;              // smoothed
-  window.addEventListener('pointermove', (e) => {
-    pointerX = (e.clientX / window.innerWidth) * 2 - 1;
-    pointerY = (e.clientY / window.innerHeight) * 2 - 1;
-  }, { passive: true });
-  window.addEventListener('pointerleave', () => { pointerX = 0; pointerY = 0; });
-
-  // Resize
-  function resize() {
-    const wrap = canvas.parentElement;
-    const w = wrap.clientWidth;
-    const h = wrap.clientHeight;
-    renderer.setSize(w, h);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-  }
-  resize();
-  window.addEventListener('resize', resize);
-
-  // Animate
-  let t = 0;
-  function animate() {
-    requestAnimationFrame(animate);
-    t += 0.005;
-
-    if (!reducedMotion) {
-      // ease the smoothed pointer toward the target
-      curX += (pointerX - curX) * 0.05;
-      curY += (pointerY - curY) * 0.05;
-
-      // idle float + drift, plus lean toward cursor
-      card.rotation.y = -0.3 + Math.sin(t) * 0.12 + curX * 0.5;
-      card.rotation.x = 0.15 + Math.cos(t * 0.7) * 0.04 + curY * 0.35;
-      card.position.y = Math.sin(t * 1.3) * 0.08;
-
-      particles.rotation.y = t * 0.1;
-      particles.rotation.x = curY * 0.1;
-
-      // light follows the cursor a little, so the metal catches it
-      dirLight.position.x = 3 + curX * 2;
-      dirLight.position.y = 5 - curY * 2;
-    }
-
-    renderer.render(scene, camera);
-  }
-  animate();
-})();
-
-
-/* ────────────────────────────────────────
-   NAV SCROLL
-   ──────────────────────────────────────── */
-const nav = document.querySelector('.nav');
-window.addEventListener('scroll', () => {
-  nav.classList.toggle('scrolled', window.scrollY > 60);
-}, { passive: true });
-
-
-/* ────────────────────────────────────────
-   SCROLL REVEAL
-   ──────────────────────────────────────── */
-if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  const revealObs = new IntersectionObserver((entries) => {
-    entries.forEach(e => {
-      if (e.isIntersecting) {
-        e.target.classList.add('visible');
-        revealObs.unobserve(e.target);
-      }
-    });
-  }, { threshold: 0.12 });
-  document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
-}
-
-
-/* ────────────────────────────────────────
-   COUNT-UP NUMBERS
-   ──────────────────────────────────────── */
-function countUp(el) {
-  const target = parseFloat(el.dataset.target);
-  const suffix = el.dataset.suffix || '';
-  const decimal = parseInt(el.dataset.decimal) || 0;
-  const duration = 1800;
-  const start = performance.now();
-
-  function tick(now) {
-    const elapsed = now - start;
-    const progress = Math.min(elapsed / duration, 1);
-    const eased = 1 - Math.pow(1 - progress, 3); // ease-out cubic
-    const current = target * eased;
-    el.textContent = (decimal > 0 ? current.toFixed(decimal) : Math.round(current)) + suffix;
-    if (progress < 1) requestAnimationFrame(tick);
-  }
-
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    el.textContent = (decimal > 0 ? target.toFixed(decimal) : target) + suffix;
-  } else {
-    requestAnimationFrame(tick);
-  }
-}
-
-const countObs = new IntersectionObserver((entries) => {
-  entries.forEach(e => {
-    if (e.isIntersecting) {
-      countUp(e.target);
-      countObs.unobserve(e.target);
-    }
-  });
-}, { threshold: 0.5 });
-document.querySelectorAll('.stat-number').forEach(el => countObs.observe(el));
-
-
-/* ────────────────────────────────────────
-   PIPELINE PINNED SCROLL
-   ──────────────────────────────────────── */
-const pipelineIcons = ['⬇', '🔍', '⚙', '✦'];
-const pipelineSteps = document.querySelectorAll('.pipeline-step');
-const pipelineDots = document.querySelectorAll('.pipeline-dot');
-const pipelineIconEl = document.getElementById('pipeline-icon');
-let currentStep = 0;
-
-function setStep(index) {
-  if (index === currentStep && pipelineSteps[currentStep].classList.contains('active')) return;
-  currentStep = index;
-
-  pipelineSteps.forEach((s, i) => s.classList.toggle('active', i === index));
-  pipelineDots.forEach((d, i) => d.classList.toggle('active', i === index));
-  if (pipelineIconEl) pipelineIconEl.textContent = pipelineIcons[index] || '◆';
-}
-
-const triggerObs = new IntersectionObserver((entries) => {
-  entries.forEach(e => {
-    if (e.isIntersecting) {
-      const idx = parseInt(e.target.dataset.index);
-      setStep(idx);
-    }
-  });
-}, { threshold: 0.5 });
-
-document.querySelectorAll('.pipeline-trigger').forEach(el => triggerObs.observe(el));
-
-
-/* ────────────────────────────────────────
-   CLOSE MOBILE NAV ON LINK CLICK
-   ──────────────────────────────────────── */
-document.querySelectorAll('.nav-links a').forEach(a => {
-  a.addEventListener('click', () => {
-    document.querySelector('.nav-links').classList.remove('open');
-    const btn = document.querySelector('.nav-mobile-btn');
-    if (btn) btn.setAttribute('aria-expanded', 'false');
-  });
+// ---------- per-letter split ----------
+document.querySelectorAll('.slide-title').forEach(t => {
+  let n = 0;
+  t.innerHTML = t.innerHTML.split(/(<br\s*\/?>)/i).map(p => /^<br/i.test(p) ? p :
+    p.split(' ').map(w => w ? `<span class="w">${[...w].map(ch => `<span class="char" style="transition-delay:${(n++ * .035).toFixed(3)}s">${ch}</span>`).join('')}</span>` : '').join(' ')).join('');
 });
-</script>
 
+// ---------- DOM refs ----------
+const slides = [...document.querySelectorAll('.slide')];
+const plate = document.getElementById('plate');
+const fills = [...document.querySelectorAll('.dash i')];
+const dots = [...document.querySelectorAll('.grid-dot')];
+const navs = [...document.querySelectorAll('.nav-link[data-i]')];
+const hint = document.getElementById('hint');
+const cIn = document.querySelector('.cursor-inner'), cOut = document.querySelector('.cursor-outer');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let cx = innerWidth / 2, cy = innerHeight / 2, ox = cx, oy = cy;
+let mx = 0, my = 0, tmx = 0, tmy = 0;
+addEventListener('mousemove', e => {
+  cx = e.clientX; cy = e.clientY;
+  cIn.style.left = cx + 'px'; cIn.style.top = cy + 'px';
+  tmx = cx / innerWidth * 2 - 1; tmy = cy / innerHeight * 2 - 1;
+  cOut.classList.toggle('hover', !!e.target.closest('a'));
+});
+
+const maxScroll = () => document.documentElement.scrollHeight - innerHeight;
+navs.forEach(a => a.addEventListener('click', e => { e.preventDefault(); scrollTo({ top: maxScroll() * TARGETS[+a.dataset.i], behavior: 'smooth' }); }));
+document.querySelector('.brand').addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }));
+
+// ---------- three.js scene ----------
+const canvas = document.getElementById('webgl');
+const SMALL_DPR = innerWidth < 900 ? 1.5 : 2;
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
+catch (e) { document.body.classList.add('no-webgl'); }
+renderer.setPixelRatio(Math.min(devicePixelRatio, SMALL_DPR));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.6;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#000');
+scene.fog = new THREE.FogExp2('#000', .012);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 100);
+camera.position.set(0, .2, 3.4);
+scene.add(camera);
+
+scene.add(new THREE.AmbientLight('#fff', .08));
+const key = new THREE.SpotLight('#ffffff', 40, 0, Math.PI / 4, .9); key.position.set(4, 6, 3); scene.add(key);
+const rim = new THREE.DirectionalLight('#cfe4ff', 4); rim.position.set(-5, 3, -4); scene.add(rim);
+const fill = new THREE.DirectionalLight('#ffe8d6', .6); fill.position.set(-2, -4, 2); scene.add(fill);
+
+// background: topographic "risk surface" shader, ember -> sapphire with scroll
+const U = { uTime: { value: 0 }, uRes: { value: new THREE.Vector2(innerWidth, innerHeight) }, uMouse: { value: new THREE.Vector2() }, uScroll: { value: 0 } };
+const bg = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShaderMaterial({
+  uniforms: U, depthWrite: false, depthTest: false,
+  vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  fragmentShader: `
+    uniform float uTime, uScroll; uniform vec2 uRes, uMouse;
+    void main(){
+      vec2 uv=(gl_FragCoord.xy-.5*uRes)/uRes.y;
+      float t=uTime*.07, s=uScroll*4.5;
+      vec2 w=uv;
+      w.x+=sin(uv.y*2.3+t*.2+s)*.32; w.y+=cos(uv.x*2.1-t*.16-s*.8)*.32;
+      w.x+=sin(uv.y*1.1-t*.1-s*1.4)*.22; w.y+=cos(uv.x*1.3+t*.17+s*1.1)*.22;
+      w+=vec2(uMouse.x,uMouse.y)*.05+vec2(uScroll*.04,-uScroll*.02);
+      float a=sin(dot(w,vec2(.83,.56))*2.2+t);
+      float b=cos(dot(w,vec2(.76,-.64))*3.0-t*1.3+a*.4);
+      float c=sin(dot(w,vec2(.36,.93))*3.8+t*1.7+b*.5);
+      float f=a*.5+b*.35+c*.15;
+      float sheen=pow(max(0.,1.-abs(f-.1)),2.5), spec=pow(max(0.,1.-abs(f-.15)),9.);
+      float iso=smoothstep(.04,0.,abs(fract(f*6.)-.5)-.44)*.35;
+      float k=smoothstep(0.,1.,uScroll);
+      vec3 sh=mix(vec3(.0012,.0006,.0004),vec3(.0004,.0007,.0014),k);
+      vec3 b1=mix(vec3(.08,.032,.012),vec3(.012,.03,.07),k);
+      vec3 b2=mix(vec3(.045,.018,.007),vec3(.007,.018,.048),k);
+      vec3 cr=mix(vec3(.46,.24,.13),vec3(.16,.32,.6),k);
+      vec3 col=mix(sh,b2,smoothstep(-.6,.2,f)); col=mix(col,b1,smoothstep(0.,.8,f));
+      col+=cr*(sheen*.3+spec*.6+iso*.2)*.75;
+      col*=1.-dot(uv,uv)*.14;
+      gl_FragColor=vec4(col,1.);
+    }`
+}));
+bg.position.z = -8; bg.renderOrder = -10; camera.add(bg);
+
+// the lens: three metal rings + glass core
+const lens = new THREE.Group(); lens.position.y = -.1; lens.scale.setScalar(.68); scene.add(lens);
+const metal = (c, r) => new THREE.MeshStandardMaterial({ color: c, metalness: .92, roughness: r });
+const ringA = new THREE.Mesh(new THREE.TorusGeometry(1.45, .045, 48, 220), metal('#c9d4e4', .3));
+const ringB = new THREE.Mesh(new THREE.TorusGeometry(1.3, .03, 32, 200), metal('#c98a5a', .38));
+const ringC = new THREE.Mesh(new THREE.TorusGeometry(1.62, .012, 16, 240), metal('#9fb6d8', .25));
+ringB.rotation.x = Math.PI / 2.4; ringC.rotation.y = Math.PI / 3;
+const tick = new THREE.Group();
+for (let i = 0; i < 60; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(.008, i % 5 ? .05 : .12, .008), metal('#dfe6f2', .3)); const a = i / 60 * Math.PI * 2; m.position.set(Math.cos(a) * 1.55, Math.sin(a) * 1.55, 0); m.rotation.z = a - Math.PI / 2; tick.add(m); }
+const core = new THREE.Mesh(new THREE.IcosahedronGeometry(1.02, 2), new THREE.MeshBasicMaterial({ color: '#6f8fc4', wireframe: true, transparent: true, opacity: .07 }));
+lens.add(ringA, ringB, ringC, tick, core);
+
+// applicant cloud: scattered at first, sorted into risk shells as you scroll
+const SMALL = innerWidth < 900 || matchMedia('(pointer: coarse)').matches;
+const N = SMALL ? 900 : 1800, bands = [[.668, .15, .55, [.25, .5, 1]], [.198, .64, .8, [.7, .74, .82]], [.134, .88, 1.05, [1, .38, .14]]];
+const scat = new Float32Array(N * 3), sort = new Float32Array(N * 3), pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
+{ let i = 0; bands.forEach(([share, r0, r1, c], bi) => {
+  const n = bi === 2 ? N - i : Math.round(N * share);
+  for (let j = 0; j < n; j++, i++) {
+    const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, q = Math.sqrt(1 - u * u);
+    const r = r0 + (r1 - r0) * Math.cbrt(Math.random());
+    sort.set([q * Math.cos(th) * r, u * r, q * Math.sin(th) * r], i * 3);
+    const R = .2 + Math.cbrt(Math.random()) * 1.1, u2 = Math.random() * 2 - 1, t2 = Math.random() * Math.PI * 2, q2 = Math.sqrt(1 - u2 * u2);
+    scat.set([q2 * Math.cos(t2) * R * 1.4, u2 * R, q2 * Math.sin(t2) * R * 1.4], i * 3);
+    col.set(c, i * 3);
+  }
+}); }
+pos.set(scat);
+const dotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); const g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.3, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
+const cloudGeo = new THREE.BufferGeometry();
+cloudGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+cloudGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+const cloud = new THREE.Points(cloudGeo, new THREE.PointsMaterial({ size: .04, vertexColors: true, map: dotTex, transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false }));
+lens.add(cloud);
+
+// data motes: 450 rising particles, 60% ember / 40% ice
+const M = SMALL ? 180 : 450, mp = new Float32Array(M * 3), mc = new Float32Array(M * 3), md = [];
+for (let i = 0; i < M; i++) {
+  mp.set([(Math.random() - .5) * 6.5, (Math.random() - .5) * 5 - .5, (Math.random() - .5) * 6.5], i * 3);
+  mc.set(Math.random() < .6 ? [1, .4 + Math.random() * .15, .05 + Math.random() * .1] : [.55 + Math.random() * .15, .82 + Math.random() * .12, 1], i * 3);
+  md.push({ vx: (Math.random() - .5) * .4, vy: .15 + Math.random() * .3, vz: (Math.random() - .5) * .4, ss: .5 + Math.random() * 1.5, sr: .05 + Math.random() * .15, ph: Math.random() * 6.28 });
+}
+const moteGeo = new THREE.BufferGeometry();
+moteGeo.setAttribute('position', new THREE.BufferAttribute(mp, 3));
+moteGeo.setAttribute('color', new THREE.BufferAttribute(mc, 3));
+scene.add(new THREE.Points(moteGeo, new THREE.PointsMaterial({ size: .022, vertexColors: true, map: dotTex, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false })));
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
+  U.uRes.value.set(innerWidth, innerHeight);
+});
+
+// ---------- loop ----------
+const clock = new THREE.Clock();
+let cur = 0;
+const look = new THREE.Vector3(), target = new THREE.Vector3(), right = new THREE.Vector3();
+const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+function updateOverlay(s) {
+  RANGES.forEach(([a, b], i) => {
+    const on = s >= a && s <= b;
+    slides[i].classList.toggle('active', on);
+    if (i === 1) plate.classList.toggle('active', on);
+    const start = i / RANGES.length, end = (i + 1) / RANGES.length;
+    fills[i].style.height = Math.max(0, Math.min(1, (s - start) / (end - start))) * 100 + '%';
+  });
+  navs.forEach((n, i) => n.classList.toggle('on', s >= RANGES[i + 1][0] - .05 && s <= RANGES[i + 1][1] + .05));
+  dots.forEach((d, i) => {
+    let sp = 90 + (i * 55) % 180; if (i % 2 === 0) sp = -sp;
+    const y = (((i * 17) % 80 + 10 + s * sp) % 100 + 100) % 100;
+    d.style.top = y + '%';
+  });
+  hint.classList.toggle('gone', s > .03);
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  const raw = Math.min(clock.getDelta(), .05), dt = reduce ? 0 : raw, time = reduce ? 0 : clock.elapsedTime;
+  const ms = maxScroll(), tgt = ms > 0 ? scrollY / ms : 0;
+  cur += (tgt - cur) * (reduce ? 1 : .03);
+  mx += (tmx - mx) * .05; my += (tmy - my) * .05;
+  ox += (cx - ox) * .2; oy += (cy - oy) * .2;
+  cOut.style.left = ox + 'px'; cOut.style.top = oy + 'px';
+
+  // lens motion
+  lens.rotation.y = mx * .25; lens.rotation.x = my * .15;
+  ringA.rotation.z = time * .08; ringB.rotation.z = -time * .12 + cur * 3; ringC.rotation.x = time * .05 + cur * 2;
+  tick.rotation.z = -time * .03; core.rotation.y = time * .04;
+  cloud.rotation.y = time * .05;
+
+  // sort applicants into bands between hero and model slides
+  const k = ss(.08, .24, cur), breathe = 1 + Math.sin(time * .8) * .015;
+  for (let i = 0; i < N * 3; i++) pos[i] = (scat[i] + (sort[i] - scat[i]) * k) * breathe;
+  cloudGeo.attributes.position.needsUpdate = true;
+
+  // motes, faster on quick scroll
+  const vel = Math.abs(tgt - cur), mul = 1 + vel * 9, turb = vel * .8;
+  for (let i = 0; i < M; i++) {
+    const j = i * 3, d = md[i];
+    mp[j] += d.vx * dt * mul; mp[j + 1] += d.vy * dt * mul; mp[j + 2] += d.vz * dt * mul;
+    const sw = d.sr * (1 + turb * 4);
+    mp[j] += Math.sin(time * d.ss + d.ph) * sw * dt; mp[j + 2] += Math.cos(time * d.ss + d.ph) * sw * dt;
+    if (mp[j + 1] > 3 || Math.abs(mp[j]) > 3.5 || Math.abs(mp[j + 2]) > 3.5) { mp[j + 1] = -2.5; mp[j] = (Math.random() - .5) * 3; mp[j + 2] = (Math.random() - .5) * 3; }
+  }
+  moteGeo.attributes.position.needsUpdate = true;
+
+  // 360° orbit
+  const phi = cur * Math.PI * 2, arc = Math.sin(cur * Math.PI);
+  const narrow = innerWidth < 900;
+  const radius = (narrow ? 6.4 : 4.4) - arc * .6;
+  target.set(radius * Math.sin(phi), .35 + arc * .8, radius * Math.cos(phi));
+  camera.position.lerp(target, reduce ? 1 : .03);
+  let sh = SHIFT[SHIFT.length - 1], lf = LIFT[LIFT.length - 1];
+  for (let i = 0; i < TARGETS.length - 1; i++) if (cur <= TARGETS[i + 1]) { const t = ss(TARGETS[i], TARGETS[i + 1], cur); sh = SHIFT[i] + (SHIFT[i + 1] - SHIFT[i]) * t; lf = LIFT[i] + (LIFT[i + 1] - LIFT[i]) * t; break; }
+  right.setFromMatrixColumn(camera.matrixWorld, 0);
+  look.copy(right).multiplyScalar(narrow ? 0 : -sh);
+  look.y = narrow ? -1.05 : -.15 - lf;
+  camera.lookAt(look);
+
+  U.uTime.value = time; U.uMouse.value.set(mx, -my); U.uScroll.value = cur;
+  updateOverlay(cur);
+  renderer.render(scene, camera);
+}
+if (renderer) animate(); else { slides.forEach(sl => sl.classList.add('active')); }
+}
+</script>
 </body>
 </html>
